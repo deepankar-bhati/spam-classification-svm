@@ -1,137 +1,190 @@
 # spam-svm
 
-A linear SVM email spam classifier trained on the
+A linear SVM e-mail spam classifier trained on the
 [Apache SpamAssassin public corpus](https://spamassassin.apache.org/old/publiccorpus/).
+The model is chosen by cross-validation on the training split only, then scored once on a
+frozen, hash-verified test split.
 
-> **Status:** data preparation is complete (download, parsing, deduplication, frozen
-> train/test split). Feature extraction, model training and evaluation are not yet
-> implemented. See [PROJECT_STATUS.md](PROJECT_STATUS.md) for the milestone log.
+Every number in this file is read from [`reports/metrics.json`](reports/metrics.json)
+(the single source of truth) and checked by `tests/test_reports.py`. The method, ablations
+and audits are in the [technical report](reports/technical_report.md).
+
+## Results
+
+**Frozen test set**: <!--m:test.n_test:int-->1,139<!--/m--> emails, scored once
+(`evaluation_runs` = <!--m:test.evaluation_runs:int-->1<!--/m-->).
+
+| Metric | Value |
+|---|---|
+| Accuracy | **<!--m:test.overall.accuracy:pct2-->98.24%<!--/m-->** (<!--m:test.overall.accuracy_detail.k:int-->1,119<!--/m-->/<!--m:test.overall.accuracy_detail.n:int-->1,139<!--/m-->), 95% Wilson CI [<!--m:test.overall.accuracy_detail.wilson95.0:pct2-->97.30%<!--/m-->, <!--m:test.overall.accuracy_detail.wilson95.1:pct2-->98.86%<!--/m-->] |
+| Macro F1 | <!--m:test.overall.macro_f1:f4-->0.9782<!--/m--> |
+| Spam precision / recall / F1 | <!--m:test.overall.spam_precision:f4-->0.9717<!--/m--> / <!--m:test.overall.spam_recall:f4-->0.9656<!--/m--> / <!--m:test.overall.spam_f1:f4-->0.9687<!--/m--> |
+| ROC-AUC / PR-AUC | <!--m:test.overall.roc_auc:f4-->0.9985<!--/m--> / <!--m:test.overall.pr_auc:f4-->0.9956<!--/m--> |
+| easy_ham + spam only | <!--m:test.subsets.easy_ham_plus_spam.accuracy:pct2-->98.90%<!--/m--> accuracy (n = <!--m:test.subsets.easy_ham_plus_spam.n:int-->1,091<!--/m-->) |
+| easy_ham false-positive rate | <!--m:test.subsets.easy_ham_fpr.k:int-->1<!--/m-->/<!--m:test.subsets.easy_ham_fpr.n:int-->771<!--/m--> (95% CI [<!--m:test.subsets.easy_ham_fpr.wilson95.0:pct2-->0.02%<!--/m-->, <!--m:test.subsets.easy_ham_fpr.wilson95.1:pct2-->0.73%<!--/m-->]) |
+| **hard_ham false-positive rate** | **<!--m:test.subsets.hard_ham_fpr.k:int-->8<!--/m-->/<!--m:test.subsets.hard_ham_fpr.n:int-->48<!--/m-->** = <!--m:test.subsets.hard_ham_fpr.rate:pct1-->16.7%<!--/m--> (95% CI [<!--m:test.subsets.hard_ham_fpr.wilson95.0:pct1-->8.7%<!--/m-->, <!--m:test.subsets.hard_ham_fpr.wilson95.1:pct1-->29.6%<!--/m-->]) |
+| Spam recall | <!--m:test.subsets.spam_recall.k:int-->309<!--/m-->/<!--m:test.subsets.spam_recall.n:int-->320<!--/m--> (95% CI [<!--m:test.subsets.spam_recall.wilson95.0:pct1-->94.0%<!--/m-->, <!--m:test.subsets.spam_recall.wilson95.1:pct1-->98.1%<!--/m-->]) |
+
+**Training cross-validation** (5-fold, stratified on easy_ham / hard_ham / spam, n = 4,552):
+accuracy <!--m:cv.selected.summary.accuracy.mean:pct2-->98.81%<!--/m--> ± <!--m:cv.selected.summary.accuracy.std:pct2-->0.09%<!--/m-->.
+Repeated 5×3 CV with new fold seeds gives <!--m:cv.stability.models.LinearSVC (selected).summary.accuracy.mean:pct2-->98.70%<!--/m--> ± <!--m:cv.stability.models.LinearSVC (selected).summary.accuracy.std:pct2-->0.26%<!--/m-->.
+
+**Against the strongest baseline**, `SGDClassifier(hinge)` (test accuracy
+<!--m:test.baseline.metrics.accuracy:pct2-->98.33%<!--/m-->): an exact McNemar test finds no
+difference. The two models disagree on only 5 emails: the SVM alone is right on
+<!--m:test.mcnemar.b_a_correct_b_wrong:int-->2<!--/m-->, the baseline alone on
+<!--m:test.mcnemar.c_a_wrong_b_correct:int-->3<!--/m-->, p = <!--m:test.mcnemar.p_value_exact:pval-->1<!--/m-->.
+Both are linear hinge-loss models on the same features, so this is expected.
+
+### Claim audit
+
+| Claim | Verdict |
+|---|---|
+| Linear SVM classifier | <!--m:test.cv_claim_audit.linear_svm_classifier.verdict:str-->PASS<!--/m--> (`LinearSVC`) |
+| Test set ≥ 1,000 emails | <!--m:test.cv_claim_audit.test_size.verdict:str-->PASS<!--/m--> (<!--m:test.n_test:int-->1,139<!--/m-->) |
+| Standardisation | <!--m:test.cv_claim_audit.standardisation.verdict:str-->PASS<!--/m--> (`MaxAbsScaler`, chosen by CV; `StandardScaler(with_mean=True)` cannot run on sparse TF-IDF) |
+| Stemming | <!--m:test.cv_claim_audit.stemming.verdict:str-->PASS<!--/m--> (Porter, chosen by CV) |
+| TF-IDF feature extraction | <!--m:test.cv_claim_audit.feature_extraction.verdict:str-->PASS<!--/m--> |
+| 98.5% accuracy | **<!--m:test.cv_claim_audit.accuracy_98_5.verdict:str-->NOT MET on the frozen test set (claim inside the 95% CI)<!--/m-->**: <!--m:test.overall.accuracy:pct2-->98.24%<!--/m--> is <!--m:test.cv_claim_audit.accuracy_98_5.delta_vs_claim:pct2-->-0.26%<!--/m--> from the claim |
+
+The 98.5% target is reached on CV and on the easy_ham + spam part of the test set, but not on
+the full test set. The gap is the **hard_ham** subset: <!--m:test.subsets.hard_ham_fpr.k:int-->8<!--/m--> of
+the <!--m:test.overall.confusion.fp:int-->9<!--/m--> false positives are hard_ham. These are
+legitimate commercial newsletters that read like spam. With 48 test emails, the hard_ham rate
+is also very uncertain (CI above). Two other effects matter:
+- **No routing headers.** The benchmark strips them on purpose. Adding just From / Reply-To /
+  Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pct2-->0.35%<!--/m-->.
+- **Deduplication.** 355 near-duplicates were removed before the split, so no template appears
+  on both sides.
+
+## Model
+
+| Step | Setting |
+|---|---|
+| Parsing | `email.parser` (`policy.default`), visible text of text/plain or rendered HTML, Subject + body only |
+| Cleaning | Residual-HTML strip, lowercase, `<URL>` / `<EMAIL>` / `<NUM>` placeholders, Porter stemming, stop words kept |
+| Features | `TfidfVectorizer` word 1–2-grams, `min_df=2`, `sublinear_tf`, L2 norm: <!--m:test.efficiency.n_features:int-->150,709<!--/m--> features |
+| Scaling | `MaxAbsScaler` (sparsity-preserving) |
+| Classifier | `LinearSVC(loss="squared_hinge", C=0.1)`, 0 convergence warnings |
+| Speed | Fit <!--m:test.efficiency.fit_seconds_full_training:f2-->8.57<!--/m--> s on 4,552 emails; <!--m:test.efficiency.single_email_latency_ms.median:f2-->2.38<!--/m--> ms per single email; <!--m:test.efficiency.batch.emails_per_second:int-->1,360<!--/m--> emails/s in batch |
+
+Every choice above was made by the selection rule in [`configs/config.yaml`](configs/config.yaml).
+That rule was committed before any experiment ran: maximise CV macro-F1 mean − std, an option
+must gain at least 0.001 to replace a simpler one, and there are guardrails on hard_ham false
+positives and PR-AUC.
 
 ## Setup
 
-Requires Python 3.10 or newer.
+Requires Python ≥ 3.10. Exact versions (Python 3.13.7, scikit-learn 1.10.0) are pinned in
+[`requirements.txt`](requirements.txt).
 
 ```powershell
 # Windows (PowerShell)
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
+python -m pip install -r requirements.txt
+python -m pip install -e . --no-deps
 ```
 
 ```bash
 # macOS / Linux
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
+python -m pip install -r requirements.txt
+python -m pip install -e . --no-deps
 ```
 
-The `dev` extra adds pytest and Jupyter. Leave it off (`pip install -e .`) for a minimal install.
+`pip install -e ".[dev]"` installs the latest compatible versions instead of the pinned ones.
 
-## Preparing the data
+## Reproduce
 
-Run the two steps in order from the project root:
+Run from the project root with the virtual environment active. The commands are the same in
+PowerShell and POSIX shells.
 
 ```bash
-spam-svm-download     # or: python -m spam_svm.download_data
-spam-svm-prepare      # or: python -m spam_svm.data_loader
+spam-svm-download          # fetch + verify the 5 corpus archives      -> data/raw/
+spam-svm-prepare           # parse, dedup, frozen split               -> data/processed/, data/splits.json
+spam-svm-eda               # training-split EDA                        -> reports/metrics.json, figures
+spam-svm-experiments       # CV study + model selection (~75 min)      -> reports/metrics.json["cv"]
+spam-svm-train             # fit locked pipelines                      -> models/*.joblib
+spam-svm-evaluate          # ONE-SHOT frozen test evaluation           -> reports/metrics.json["test"]
+pytest -v                  # unit, leakage, CLI and report-consistency tests
+python -m nbconvert --execute --to notebook --inplace notebooks/01_eda_and_error_analysis.ipynb
 ```
 
-**1. Download** (`spam_svm.download_data`) fetches five archives into `data/raw/archives/`,
-checks that each one is a real tar archive and not an HTML error page, records its SHA-256,
-and extracts it into `data/raw/extracted/`. Archives that are already present are reused.
-Pass `--force` to download them again.
+- `spam-svm-evaluate` refuses to run a second time. `--force` overrides that, and the
+  re-evaluation counter is recorded.
+- `spam-svm-train` refuses to train if `config.yaml` differs from the CV selection.
+- The test-ID SHA-256 (`ce14c1c8…0c298`) is re-verified before any test email is scored.
 
-| Archive                       | Subset       | Label |
-|-------------------------------|--------------|-------|
-| `20030228_easy_ham.tar.bz2`   | `easy_ham`   | ham   |
-| `20030228_easy_ham_2.tar.bz2` | `easy_ham_2` | ham   |
-| `20030228_hard_ham.tar.bz2`   | `hard_ham`   | ham   |
-| `20030228_spam.tar.bz2`       | `spam`       | spam  |
-| `20050311_spam_2.tar.bz2`     | `spam_2`     | spam  |
+## Classify an e-mail
 
-**2. Prepare** (`spam_svm.data_loader`) turns the raw messages into a clean dataset:
-
-- **Parsing.** Each message is read with Python's standard `email` parser, with fallbacks
-  for malformed headers, unknown charsets and undecodable parts. The body is the
-  `text/plain` part, unless the HTML part carries more than twice as much visible text. HTML
-  is rendered to visible text with scripts and styles removed. Parsing problems are recorded
-  for each message, not silently ignored.
-- **Deduplication** (before splitting, so no message appears in both train and test):
-  1. Exact duplicates are found with a SHA-256 hash of the raw bytes.
-  2. Near-duplicates are found with a hash of the normalized body: HTML stripped,
-     lowercased, digits masked, whitespace collapsed.
-
-  Of each duplicate group, the copy from the highest-priority subset is kept, with
-  `hard_ham` first so the smallest and hardest class is never reduced by accident. A group
-  whose copies disagree on ham/spam is dropped entirely. Messages with no text at all are
-  dropped too.
-- **Split.** 80/20 train/test, stratified by `easy_ham` / `hard_ham` / `spam`, with a
-  fixed seed (`42`). The test IDs are stored with a SHA-256 hash, and
-  `load_split("test")` refuses to load them if the hash no longer matches.
-
-### Outputs
-
-| File                             | Contents |
-|----------------------------------|----------|
-| `data/processed/emails.jsonl.gz` | One JSON record per kept email: ID, subset, label, subject, body, selected headers, parsing issues |
-| `data/processed/manifest.json`   | Archive checksums, parsing statistics, every dropped message and the reason, split counts, train/test IDs |
-
-All dataset figures (message counts, duplicates removed, split sizes) are in
-`manifest.json` and are not repeated here, so they cannot go out of date.
-
-## Using the data in code
-
-```python
-from spam_svm.data_loader import load_split, text_for_mode
-
-train = load_split("train")
-test = load_split("test")
-
-X_train = [text_for_mode(r) for r in train]   # subject + body
-y_train = [r.label for r in train]            # 0 = ham, 1 = spam
+```powershell
+spam-svm-predict message.eml                      # raw RFC 822 file(s); '-' reads stdin
+spam-svm-predict --subject "Lunch?" --text "Are we still on for noon tomorrow?"
+spam-svm-predict --subject "Make money fast" --text "Click here to claim your FREE prize now! Limited offer, act today."
+spam-svm-predict --text " "
 ```
 
-`text_for_mode` supports two input modes:
+Actual output of the last three commands:
 
-- `body_subject_only` (default): subject and body only.
-- `with_selected_headers`: also adds `From`, `Reply-To` and `Content-Type`, for an ablation
-  study.
+```text
+{"input": "--text", "label": "ham", "score": -0.08521867049652654, "threshold": 0.0}
+{"input": "--text", "label": "spam", "score": 1.8508201603543564, "threshold": 0.0}
+error: --text: no subject or body text to classify        (exit code 2)
+```
 
-Routing headers and SpamAssassin's own `X-Spam-*` headers are never stored, so the model
-cannot learn from labels that a spam filter has already added.
+A one-line message carries little evidence, so the ham example sits only just below 0.
 
-## Configuration
+`score` is the SVM `decision_function`, and `label` is `spam` when score > threshold (default
+0). Empty input exits with code 2; a missing model exits with code 3. Thresholds chosen on
+training out-of-fold scores are listed in `metrics.json["cv"]["thresholds_from_oof"]`. For
+example, `--threshold` <!--m:test.thresholds.ham_fpr_le_0.01.threshold:f3-->-0.129<!--/m-->
+raises test spam recall to <!--m:test.thresholds.ham_fpr_le_0.01.test_spam_recall.rate:pct1-->98.1%<!--/m-->.
 
-All settings are in [configs/config.yaml](configs/config.yaml): paths (relative to the
-project root), the random seed, the archive list, the deduplication priority and the split
-settings. The code finds the project root from its own location, so the project still works
-if the folder is moved.
-
-## Project layout
+## Layout
 
 ```
-configs/config.yaml       All settings
+configs/config.yaml          settings, artifact lexicon, selection rule, locked model
+data/splits.json             frozen split: id, subset, label, raw-byte hash only (committed)
 src/spam_svm/
-  config.py               Loads the config, resolves paths
-  download_data.py        Step 1: download, verify, extract
-  data_loader.py          Step 2: parse, dedup, split; load_split() for later stages
-  preprocessing.py        HTML-to-text and dedup hashing
-data/raw/                 Downloaded archives and extracted emails (not committed)
-data/processed/           emails.jsonl.gz + manifest.json (not committed)
-models/                   Trained models (not committed)
-reports/                  Metrics and figures
-notebooks/                Exploration notebooks
-tests/                    pytest suite
+  download_data.py           Phase A: download + verify + safe extract
+  data_loader.py             Phase B: parse, dedup, frozen split, load_split()
+  preprocessing.py           HTML-to-text, dedup hashing, placeholders, stemming
+  features.py                stateless TextCleaner, TF-IDF / scaler pipeline factory
+  eda.py                     Phase C: training-split EDA
+  cv.py, metrics.py          CV engine, Wilson CI, McNemar
+  experiments.py             Phases D-E: ablations, baselines, selection
+  train.py                   fit + save locked pipelines
+  evaluate.py                Phase F: one-shot test evaluation and audits
+  predict.py                 CLI
+  audit.py, report_tags.py   provenance flags, name redaction, doc/metrics consistency
+reports/metrics.json         every reported number
+reports/figures/             300-DPI figures
+reports/technical_report.md  method, results, audits, limitations
+notebooks/                   executed EDA + error-analysis notebook
+tests/                       pytest suite
 ```
 
-## Data licence and use
+## Caveats
 
-The SpamAssassin corpus has no formal licence. Its
-[readme](https://spamassassin.apache.org/old/publiccorpus/readme.html) offers it as a
-service to spam-filter developers, says copyright in the messages stays with the original
-senders, and says the messages must not be sent into a live email system. For that reason,
-raw and processed emails are kept out of version control and used only locally for research.
+- **hard_ham is the hard part.** One in six hard_ham test emails is flagged as spam. At the
+  stricter threshold chosen on training data for ≤ 0.5% ham FPR, hard_ham false positives fall
+  to <!--m:test.thresholds.ham_fpr_le_0.005.test_hard_ham_fpr.k:int-->6<!--/m--> and spam recall
+  to <!--m:test.thresholds.ham_fpr_le_0.005.test_spam_recall.rate:pct1-->94.4%<!--/m-->.
+- **The corpus is from 2002–2005.** The vocabulary, spam tactics and mailing lists are of that
+  era, and performance on modern mail is unknown.
+- **Corpus artifacts remain.** Some ham signal comes from how the ham was collected
+  (mailing-list tags, a news-feed template, reply markers). These features carry
+  <!--m:test.coefficient_audit.a_priori_plus_post_hoc.decision_signal_share_mean_per_email:pct1-->10.6%<!--/m-->
+  of the decision signal on an average test email. See the coefficient audit in the report.
+- **Headers excluded.** The routing headers are excluded deliberately, so the score reflects
+  message text only.
 
-The project code is licensed under the MIT licence, as declared in `pyproject.toml`.
+## Data licence
+
+The corpus has no formal licence. Its readme offers it "as a service to spam filter
+developers", keeps copyright with the original senders, and asks that the mails never be sent
+into a live mail system. Raw and processed e-mails are therefore not committed, and no message
+text appears in this repository's reports, figures or notebook outputs. Code: MIT (see
+`pyproject.toml`).
