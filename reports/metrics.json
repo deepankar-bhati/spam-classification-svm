@@ -1,0 +1,1253 @@
+{
+  "eda_train": {
+    "scope": "training split only (load_split('train')); the test split is never read here",
+    "n_train": 4552,
+    "class_counts": {
+      "easy_ham": 3080,
+      "hard_ham": 194,
+      "spam": 1278
+    },
+    "binary_counts": {
+      "ham": 3274,
+      "spam": 1278
+    },
+    "cleaning": "TextCleaner defaults: residual-HTML strip, lowercase, <URL>/<EMAIL>/<NUM> placeholders, no stop-word removal, no stemming",
+    "lengths": {
+      "raw_message_bytes": {
+        "all": {
+          "n": 4552,
+          "median": 3510.5,
+          "q1": 2560.5,
+          "q3": 4958.25,
+          "iqr": 2397.75,
+          "p95": 16624.34999999998,
+          "p99": 34005.23999999992,
+          "max": 300734.0,
+          "mean": 5469.3798330404215
+        },
+        "easy_ham": {
+          "n": 3080,
+          "median": 3284.0,
+          "q1": 2499.75,
+          "q3": 4189.0,
+          "iqr": 1689.25,
+          "p95": 6696.199999999999,
+          "p99": 13891.620000000019,
+          "max": 110548.0,
+          "mean": 3706.424025974026
+        },
+        "hard_ham": {
+          "n": 194,
+          "median": 20695.0,
+          "q1": 8687.0,
+          "q3": 30875.25,
+          "iqr": 22188.25,
+          "p95": 37136.49999999999,
+          "p99": 110400.86999999937,
+          "max": 300734.0,
+          "mean": 22813.51030927835
+        },
+        "spam": {
+          "n": 1278,
+          "median": 4213.5,
+          "q1": 2536.25,
+          "q3": 7654.5,
+          "iqr": 5118.25,
+          "p95": 19140.499999999996,
+          "p99": 44491.72000000001,
+          "max": 232375.0,
+          "mean": 7085.297339593114
+        }
+      },
+      "visible_text_chars": {
+        "all": {
+          "n": 4552,
+          "median": 1079.0,
+          "q1": 619.75,
+          "q3": 1860.0,
+          "iqr": 1240.25,
+          "p95": 6676.249999999999,
+          "p99": 17142.15999999998,
+          "max": 194848.0,
+          "mean": 2100.1256590509665
+        },
+        "easy_ham": {
+          "n": 3080,
+          "median": 953.5,
+          "q1": 539.0,
+          "q3": 1553.25,
+          "iqr": 1014.25,
+          "p95": 3952.349999999998,
+          "p99": 10952.790000000005,
+          "max": 108490.0,
+          "mean": 1534.6603896103895
+        },
+        "hard_ham": {
+          "n": 194,
+          "median": 5751.5,
+          "q1": 2862.5,
+          "q3": 9105.25,
+          "iqr": 6242.75,
+          "p95": 16772.649999999998,
+          "p99": 24287.039999999968,
+          "max": 194848.0,
+          "mean": 7553.09793814433
+        },
+        "spam": {
+          "n": 1278,
+          "median": 1236.0,
+          "q1": 771.25,
+          "q3": 2296.25,
+          "iqr": 1525.0,
+          "p95": 9335.349999999955,
+          "p99": 19442.600000000024,
+          "max": 126360.0,
+          "mean": 2635.146322378717
+        }
+      },
+      "cleaned_text_chars": {
+        "all": {
+          "n": 4552,
+          "median": 965.0,
+          "q1": 547.75,
+          "q3": 1691.75,
+          "iqr": 1144.0,
+          "p95": 6178.049999999987,
+          "p99": 16822.94999999999,
+          "max": 217724.0,
+          "mean": 1929.4874780316345
+        },
+        "easy_ham": {
+          "n": 3080,
+          "median": 862.0,
+          "q1": 473.75,
+          "q3": 1459.0,
+          "iqr": 985.25,
+          "p95": 3739.449999999992,
+          "p99": 9693.000000000025,
+          "max": 90177.0,
+          "mean": 1426.95
+        },
+        "hard_ham": {
+          "n": 194,
+          "median": 4763.5,
+          "q1": 2387.0,
+          "q3": 8246.5,
+          "iqr": 5859.5,
+          "p95": 15874.249999999996,
+          "p99": 27408.459999999937,
+          "max": 75855.0,
+          "mean": 6185.855670103093
+        },
+        "spam": {
+          "n": 1278,
+          "median": 1075.5,
+          "q1": 676.0,
+          "q3": 2035.5,
+          "iqr": 1359.5,
+          "p95": 8870.299999999981,
+          "p99": 19321.21000000003,
+          "max": 217724.0,
+          "mean": 2494.4953051643192
+        }
+      },
+      "cleaned_tokens": {
+        "all": {
+          "n": 4552,
+          "median": 156.5,
+          "q1": 88.0,
+          "q3": 278.0,
+          "iqr": 190.0,
+          "p95": 987.3499999999995,
+          "p99": 2839.9799999999996,
+          "max": 35056.0,
+          "mean": 316.14960456942003
+        },
+        "easy_ham": {
+          "n": 3080,
+          "median": 142.0,
+          "q1": 76.0,
+          "q3": 236.0,
+          "iqr": 160.0,
+          "p95": 621.0499999999997,
+          "p99": 1543.7400000000034,
+          "max": 14630.0,
+          "mean": 231.80032467532467
+        },
+        "hard_ham": {
+          "n": 194,
+          "median": 778.0,
+          "q1": 358.5,
+          "q3": 1300.5,
+          "iqr": 942.0,
+          "p95": 2525.349999999998,
+          "p99": 4368.4299999999685,
+          "max": 12026.0,
+          "mean": 1009.7216494845361
+        },
+        "spam": {
+          "n": 1278,
+          "median": 179.0,
+          "q1": 113.0,
+          "q3": 339.5,
+          "iqr": 226.5,
+          "p95": 1579.7499999999993,
+          "p99": 3648.890000000001,
+          "max": 35056.0,
+          "mean": 414.1486697965571
+        }
+      }
+    },
+    "vocabulary": {
+      "all": {
+        "n_docs": 4552,
+        "tokens": 1439113,
+        "types": 60539,
+        "types_df_ge_2": 24167,
+        "hapax_types": 32442,
+        "hapax_share_of_types": 0.5358859578123193,
+        "zipf_slope_log10": -0.9655593299588427,
+        "zipf_fit_ranks": [
+          1,
+          1000
+        ]
+      },
+      "easy_ham": {
+        "n_docs": 3080,
+        "tokens": 713945,
+        "types": 30066,
+        "types_df_ge_2": 16677,
+        "hapax_types": 11509,
+        "hapax_share_of_types": 0.38279119270937273,
+        "zipf_slope_log10": -0.9681462947041912,
+        "zipf_fit_ranks": [
+          1,
+          1000
+        ]
+      },
+      "hard_ham": {
+        "n_docs": 194,
+        "tokens": 195886,
+        "types": 17926,
+        "types_df_ge_2": 7311,
+        "hapax_types": 9229,
+        "hapax_share_of_types": 0.5148387816579271,
+        "zipf_slope_log10": -0.9322939827573802,
+        "zipf_fit_ranks": [
+          1,
+          1000
+        ]
+      },
+      "spam": {
+        "n_docs": 1278,
+        "tokens": 529282,
+        "types": 33788,
+        "types_df_ge_2": 10930,
+        "hapax_types": 20434,
+        "hapax_share_of_types": 0.6047709245886114,
+        "zipf_slope_log10": -0.9935805081015249,
+        "zipf_fit_ranks": [
+          1,
+          1000
+        ]
+      }
+    },
+    "properties_share": {
+      "has_url": {
+        "easy_ham": 0.8545454545454545,
+        "hard_ham": 0.6030927835051546,
+        "spam": 0.5672926447574335,
+        "all": 0.7631810193321616
+      },
+      "has_email_address": {
+        "easy_ham": 0.48084415584415585,
+        "hard_ham": 0.8298969072164949,
+        "spam": 0.3951486697965571,
+        "all": 0.4716608084358524
+      },
+      "has_number": {
+        "easy_ham": 0.8451298701298702,
+        "hard_ham": 0.979381443298969,
+        "spam": 0.9115805946791862,
+        "all": 0.8695079086115993
+      },
+      "has_html_part": {
+        "easy_ham": 0.006168831168831169,
+        "hard_ham": 0.6288659793814433,
+        "spam": 0.5242566510172144,
+        "all": 0.1781634446397188
+      },
+      "html_only": {
+        "easy_ham": 0.0006493506493506494,
+        "hard_ham": 0.5,
+        "spam": 0.42018779342723006,
+        "all": 0.13971880492091387
+      },
+      "empty_body": {
+        "easy_ham": 0.0,
+        "hard_ham": 0.0,
+        "spam": 0.003129890453834116,
+        "all": 0.0008787346221441124
+      },
+      "short_message": {
+        "easy_ham": 0.00909090909090909,
+        "hard_ham": 0.0,
+        "spam": 0.023474178403755867,
+        "all": 0.012741652021089631
+      }
+    },
+    "property_counts": {
+      "empty_body": {
+        "easy_ham": 0,
+        "hard_ham": 0,
+        "spam": 4
+      },
+      "short_message": {
+        "easy_ham": 28,
+        "hard_ham": 0,
+        "spam": 30
+      },
+      "html_only": {
+        "easy_ham": 2,
+        "hard_ham": 97,
+        "spam": 537
+      }
+    },
+    "placeholders_per_100_tokens": {
+      "<URL>": {
+        "easy_ham": 1.6602150475955526,
+        "hard_ham": 0.9702768053695796,
+        "spam": 0.846960735776038
+      },
+      "<EMAIL>": {
+        "easy_ham": 0.6310017337932846,
+        "hard_ham": 0.2646785609451585,
+        "spam": 0.34012410359400547
+      },
+      "<NUM>": {
+        "easy_ham": 6.338873503988321,
+        "hard_ham": 5.217369814685672,
+        "spam": 5.246105068256423
+      }
+    },
+    "top_ngrams_by_doc_share": {
+      "unigrams": {
+        "easy_ham": [
+          {
+            "ngram": "list",
+            "doc_share": 0.4662337662337662,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "wrote",
+            "doc_share": 0.3542207792207792,
+            "redacted": false,
+            "artifact": "reply_quote_marker"
+          },
+          {
+            "ngram": "just",
+            "doc_share": 0.3275974025974026,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mailing",
+            "doc_share": 0.2840909090909091,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "users",
+            "doc_share": 0.2685064935064935,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "like",
+            "doc_share": 0.2668831168831169,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "use",
+            "doc_share": 0.2551948051948052,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "it's",
+            "doc_share": 0.24383116883116884,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "don't",
+            "doc_share": 0.23993506493506495,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "time",
+            "doc_share": 0.2344155844155844,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "date",
+            "doc_share": 0.2331168831168831,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "i'm",
+            "doc_share": 0.2318181818181818,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "new",
+            "doc_share": 0.22662337662337662,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "group",
+            "doc_share": 0.22402597402597402,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "email",
+            "doc_share": 0.21038961038961038,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "linux",
+            "doc_share": 0.20422077922077922,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "message",
+            "doc_share": 0.20194805194805196,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "information",
+            "doc_share": 0.19512987012987013,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "think",
+            "doc_share": 0.18149350649350648,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "know",
+            "doc_share": 0.17954545454545454,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "way",
+            "doc_share": 0.1788961038961039,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "url",
+            "doc_share": 0.17662337662337663,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "people",
+            "doc_share": 0.16428571428571428,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "using",
+            "doc_share": 0.16298701298701299,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "work",
+            "doc_share": 0.16071428571428573,
+            "redacted": false,
+            "artifact": null
+          }
+        ],
+        "hard_ham": [
+          {
+            "ngram": "unsubscribe",
+            "doc_share": 0.7474226804123711,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "new",
+            "doc_share": 0.7422680412371134,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mail",
+            "doc_share": 0.7216494845360825,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "address",
+            "doc_share": 0.6804123711340206,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "rights",
+            "doc_share": 0.6185567010309279,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "reserved",
+            "doc_share": 0.5927835051546392,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "time",
+            "doc_share": 0.5927835051546392,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "web",
+            "doc_share": 0.5927835051546392,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "free",
+            "doc_share": 0.5773195876288659,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "subscription",
+            "doc_share": 0.5773195876288659,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "com",
+            "doc_share": 0.5309278350515464,
+            "redacted": false,
+            "artifact": "url_or_domain_piece"
+          },
+          {
+            "ngram": "copyright",
+            "doc_share": 0.5309278350515464,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "just",
+            "doc_share": 0.520618556701031,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "help",
+            "doc_share": 0.4896907216494845,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "news",
+            "doc_share": 0.4896907216494845,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "click",
+            "doc_share": 0.4845360824742268,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "software",
+            "doc_share": 0.4845360824742268,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "like",
+            "doc_share": 0.4793814432989691,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "manage",
+            "doc_share": 0.4793814432989691,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "tech",
+            "doc_share": 0.4742268041237113,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "home",
+            "doc_share": 0.4690721649484536,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "read",
+            "doc_share": 0.4690721649484536,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "use",
+            "doc_share": 0.4690721649484536,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "advertise",
+            "doc_share": 0.4639175257731959,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "it's",
+            "doc_share": 0.4639175257731959,
+            "redacted": false,
+            "artifact": null
+          }
+        ],
+        "spam": [
+          {
+            "ngram": "click",
+            "doc_share": 0.5320813771517997,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "email",
+            "doc_share": 0.5,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "list",
+            "doc_share": 0.47417840375586856,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "free",
+            "doc_share": 0.45539906103286387,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "information",
+            "doc_share": 0.40219092331768386,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "time",
+            "doc_share": 0.33568075117370894,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "new",
+            "doc_share": 0.3317683881064163,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mail",
+            "doc_share": 0.325508607198748,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "just",
+            "doc_share": 0.32003129890453835,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "receive",
+            "doc_share": 0.32003129890453835,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "removed",
+            "doc_share": 0.3161189358372457,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mailing",
+            "doc_share": 0.3059467918622848,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "business",
+            "doc_share": 0.27699530516431925,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "remove",
+            "doc_share": 0.2762128325508607,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "address",
+            "doc_share": 0.27386541471048514,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "want",
+            "doc_share": 0.27386541471048514,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "send",
+            "doc_share": 0.2644757433489828,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "money",
+            "doc_share": 0.26291079812206575,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "subject",
+            "doc_share": 0.24647887323943662,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "like",
+            "doc_share": 0.24413145539906103,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "today",
+            "doc_share": 0.24178403755868544,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "don't",
+            "doc_share": 0.23708920187793428,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "message",
+            "doc_share": 0.23708920187793428,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "need",
+            "doc_share": 0.2347417840375587,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "wish",
+            "doc_share": 0.2347417840375587,
+            "redacted": false,
+            "artifact": null
+          }
+        ]
+      },
+      "bigrams": {
+        "easy_ham": [
+          {
+            "ngram": "mailing list",
+            "doc_share": 0.2762987012987013,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "information list",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "irish linux",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "linux users",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "list maintainer",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "subscription information",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "users group",
+            "doc_share": 0.1474025974025974,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "sf net",
+            "doc_share": 0.10811688311688311,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "net email",
+            "doc_share": 0.10714285714285714,
+            "redacted": false,
+            "artifact": "url_or_domain_piece"
+          },
+          {
+            "ngram": "list mailing",
+            "doc_share": 0.09805194805194806,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "rpm list",
+            "doc_share": 0.09772727272727273,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "users mailing",
+            "doc_share": 0.07597402597402597,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "original message",
+            "doc_share": 0.06103896103896104,
+            "redacted": false,
+            "artifact": "reply_quote_marker"
+          },
+          {
+            "ngram": "razor users",
+            "doc_share": 0.05551948051948052,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "geek heaven",
+            "doc_share": 0.05292207792207792,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "thinkgeek welcome",
+            "doc_share": 0.05292207792207792,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "yahoo !",
+            "doc_share": 0.04902597402597403,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "spamassassin talk",
+            "doc_share": 0.04220779220779221,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "talk mailing",
+            "doc_share": 0.041233766233766234,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "don't know",
+            "doc_share": 0.040584415584415584,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "[name] [name]",
+            "doc_share": 0.03766233766233766,
+            "redacted": true,
+            "artifact": null
+          },
+          {
+            "ngram": "! groups",
+            "doc_share": 0.03538961038961039,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "cell phone",
+            "doc_share": 0.03538961038961039,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "[name] [name]",
+            "doc_share": 0.03506493506493506,
+            "redacted": true,
+            "artifact": null
+          },
+          {
+            "ngram": "group send",
+            "doc_share": 0.03506493506493506,
+            "redacted": false,
+            "artifact": null
+          }
+        ],
+        "hard_ham": [
+          {
+            "ngram": "rights reserved",
+            "doc_share": 0.5876288659793815,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mail address",
+            "doc_share": 0.5567010309278351,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "faq advertise",
+            "doc_share": 0.3247422680412371,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "cnet networks",
+            "doc_share": 0.31443298969072164,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "subscriptions faq",
+            "doc_share": 0.30927835051546393,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "unsubscribe manage",
+            "doc_share": 0.30927835051546393,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "web site",
+            "doc_share": 0.26804123711340205,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "tech news",
+            "doc_share": 0.211340206185567,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "cnet services",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "comparisons product",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "news downloads",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "price comparisons",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "product reviews",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "reviews tech",
+            "doc_share": 0.20618556701030927,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "news com",
+            "doc_share": 0.1958762886597938,
+            "redacted": false,
+            "artifact": "url_or_domain_piece"
+          },
+          {
+            "ngram": "services copyright",
+            "doc_share": 0.18556701030927836,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "windows xp",
+            "doc_share": 0.18556701030927836,
+            "redacted": false,
+            "artifact": "mime_html_residue"
+          },
+          {
+            "ngram": "cnet news",
+            "doc_share": 0.16494845360824742,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "digital media",
+            "doc_share": 0.15463917525773196,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "privacy policy",
+            "doc_share": 0.15463917525773196,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "live tech",
+            "doc_share": 0.14432989690721648,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "tech help",
+            "doc_share": 0.14432989690721648,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "today !",
+            "doc_share": 0.14432989690721648,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "create web",
+            "doc_share": 0.13917525773195877,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "high tech",
+            "doc_share": 0.13917525773195877,
+            "redacted": false,
+            "artifact": null
+          }
+        ],
+        "spam": [
+          {
+            "ngram": "mailing list",
+            "doc_share": 0.23630672926447574,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "email address",
+            "doc_share": 0.14241001564945227,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "! click",
+            "doc_share": 0.12128325508607199,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "subject line",
+            "doc_share": 0.09937402190923318,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "city state",
+            "doc_share": 0.08528951486697965,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "today !",
+            "doc_share": 0.08528951486697965,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "net email",
+            "doc_share": 0.0837245696400626,
+            "redacted": false,
+            "artifact": "url_or_domain_piece"
+          },
+          {
+            "ngram": "sf net",
+            "doc_share": 0.0837245696400626,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "free !",
+            "doc_share": 0.07902973395931143,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "sightings mailing",
+            "doc_share": 0.07746478873239436,
+            "redacted": false,
+            "artifact": "list_footer"
+          },
+          {
+            "ngram": "spamassassin sightings",
+            "doc_share": 0.07746478873239436,
+            "redacted": false,
+            "artifact": "list_or_source_name"
+          },
+          {
+            "ngram": "don't want",
+            "doc_share": 0.07120500782472614,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "web site",
+            "doc_share": 0.07042253521126761,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "mail address",
+            "doc_share": 0.06103286384976526,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "[name] states",
+            "doc_share": 0.06025039123630673,
+            "redacted": true,
+            "artifact": null
+          },
+          {
+            "ngram": "credit card",
+            "doc_share": 0.05712050078247261,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "future mailings",
+            "doc_share": 0.05555555555555555,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "guaranteed !",
+            "doc_share": 0.054773082942097026,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "! don't",
+            "doc_share": 0.0539906103286385,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "geek heaven",
+            "doc_share": 0.0539906103286385,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "phone number",
+            "doc_share": 0.053208137715179966,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "thinkgeek welcome",
+            "doc_share": 0.053208137715179966,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "legal notice",
+            "doc_share": 0.05242566510172144,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "professional communication",
+            "doc_share": 0.05242566510172144,
+            "redacted": false,
+            "artifact": null
+          },
+          {
+            "ngram": "communication sent",
+            "doc_share": 0.051643192488262914,
+            "redacted": false,
+            "artifact": null
+          }
+        ]
+      }
+    },
+    "top_ngram_rules": "stop words (scikit-learn English list), placeholders and 1-char tokens excluded; 'artifact' = category from config artifact_lexicon, else null; tokens the training text uses >= 90% as capitalised proper nouns are shown as [name] (PII redaction; rank unchanged)"
+  }
+}

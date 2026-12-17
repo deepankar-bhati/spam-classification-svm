@@ -271,6 +271,15 @@ def load_split(split: str) -> list[EmailRecord]:
     return [r for r in load_records() if r.id in wanted]
 
 
+def raw_path(record_id: str) -> Path:
+    """Path of the extracted raw message for an ID such as 'spam_2/00001.317e...'."""
+    subset, name = record_id.split("/", 1)
+    for spec in load_config()["dataset"]["archives"]:
+        if spec["subset"] == subset:
+            return path("extracted_dir") / spec["file"].removesuffix(".tar.bz2") / subset / name
+    raise KeyError(f"unknown subset in id {record_id!r}")
+
+
 def export_public_splits(dest: Path | None = None) -> dict:
     """Write the frozen split as a small, PII-free JSON file that can be committed.
 

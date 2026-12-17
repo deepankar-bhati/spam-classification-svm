@@ -36,3 +36,52 @@ split:
   test_size: 0.20
   stratify_on: source3        # 3-way: easy_ham / hard_ham / spam
   min_test_emails: 1000
+
+# --------------------------------------------------------------------------- Phase C: EDA
+eda:
+  short_message_tokens: 20    # fewer cleaned tokens than this = "short"
+  top_k: 25
+  zipf_fit_ranks: [1, 1000]   # rank window for the log-log slope fit
+
+# Tokens that identify where a message came from rather than what it says. Fixed before
+# any model was trained, from the corpus provenance (the mailing lists the ham was taken
+# from, mail-client and MIME/HTML residue, header and URL fragments). Used to flag tokens in
+# the EDA top-n lists and in the coefficient audit. Matching is on whole tokens; a feature
+# n-gram is flagged if any of its tokens (or that token's Porter/Snowball stem) is listed.
+artifact_lexicon:
+  list_or_source_name: [spamassassin, sourceforge, sf, exmh, razor, ilug, linux, fork, xent,
+                         freshrpms, rpm, zzzzteana, taint, satalk, sadev, geocrawler, egroups,
+                         yahoogroups, listinfo, mailman, lugs, redhat, debian, jm, deepeddy]
+  list_footer: [unsubscribe, subscribe, subscription, mailing, list, lists, digest, archive,
+                archives, moderator, irish]
+  mime_html_residue: [charset, iso, ascii, utf, windows, mime, multipart, boundary, encoding,
+                      quoted, printable, base64, nbsp, html, font, face, arial, verdana,
+                      helvetica, color, size, align, center, width, height, bgcolor, border,
+                      td, tr, br, div, href, src, img, gif, jpg, span, style, table]
+  mail_client_or_header: [outlook, mailer, eudora, mutt, pine, received, msgid, envelope,
+                          sender]
+  url_or_domain_piece: [http, https, www, com, net, org, ie, uk, edu]
+  reply_quote_marker: [re, fwd, fw, wrote, original, quoted, writes]
+
+# --------------------------------------------------------------------------- Phases D-E: CV
+cv:
+  n_splits: 5
+  stratify_on: source3
+  repeats_for_stability: 3     # RepeatedStratifiedKFold(5 x 3) on the locked models
+  n_jobs: 5
+  c_grid_log10: [-3, 2, 11]    # numpy.logspace(-3, 2, 11): 1e-3 ... 1e2, half-decade steps
+  c_refine_points: 9           # then 9 log-spaced points across +-0.5 decade of the peak
+  linear_svc_max_iter: 20000
+  kernel_subsample: 2000       # fixed stratified training subsample for the RBF/linear SVC test
+
+# Model selection rule, written down and committed before any CV result was produced.
+selection:
+  primary_metric: macro_f1
+  score: "mean - std of macro_f1 over the 5 CV folds (rewards accuracy and fold stability)"
+  min_improvement: 0.001       # an option replaces the current choice only if score rises >= 0.001
+  guardrails:                  # ...and it may not do any of these at the same time:
+    hard_ham_fp_increase_max: 1    # +1 pooled hard_ham false positive (k of 194) at most
+    pr_auc_drop_max: 0.001         # CV mean PR-AUC may not fall by more than 0.001
+  c_choice: "highest score on the C grid; within 0.001 of the best, the smallest C (stronger regularisation)"
+  parsimony: "if no option clears the bar, keep the simpler one (listed first in each study)"
+  header_mode: "fixed to body_subject_only; with_selected_headers is reported as a leakage ablation only"
