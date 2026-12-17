@@ -1,0 +1,38 @@
+# Single source of configuration for the spam-svm project.
+# All paths are relative to the project root.
+
+seed: 42                      # fixed a priori; never re-chosen after seeing results
+
+paths:
+  raw_dir: data/raw
+  archives_dir: data/raw/archives
+  extracted_dir: data/raw/extracted
+  processed_dir: data/processed
+  manifest: data/processed/manifest.json
+  splits: data/splits.json                 # committed, PII-free copy of the frozen split
+  emails: data/processed/emails.jsonl.gz
+  models_dir: models
+  reports_dir: reports
+  figures_dir: reports/figures
+  metrics: reports/metrics.json
+
+dataset:
+  base_url: https://spamassassin.apache.org/old/publiccorpus/
+  # Newest snapshot of each required subset, chosen from the live directory listing.
+  # 20021010_* and obsolete/ are earlier versions of the same messages (per readme.html).
+  archives:
+    - { file: 20030228_easy_ham.tar.bz2,   subset: easy_ham,   source3: easy_ham, label: 0 }
+    - { file: 20030228_easy_ham_2.tar.bz2, subset: easy_ham_2, source3: easy_ham, label: 0 }
+    - { file: 20030228_hard_ham.tar.bz2,   subset: hard_ham,   source3: hard_ham, label: 0 }
+    - { file: 20030228_spam.tar.bz2,       subset: spam,       source3: spam,     label: 1 }
+    - { file: 20050311_spam_2.tar.bz2,     subset: spam_2,     source3: spam,     label: 1 }
+  # Non-email files shipped inside the archives (shell commands used to build the corpus).
+  non_email_files: [cmds]
+  # When duplicates are collapsed, keep the copy from the highest-priority subset
+  # (rare hard_ham first, so dedup never shrinks the hardest class by accident).
+  dedup_priority: [hard_ham, spam, spam_2, easy_ham, easy_ham_2]
+
+split:
+  test_size: 0.20
+  stratify_on: source3        # 3-way: easy_ham / hard_ham / spam
+  min_test_emails: 1000

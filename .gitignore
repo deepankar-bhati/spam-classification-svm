@@ -1,0 +1,38 @@
+# Environments
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data: raw email dumps and processed artifacts are never committed
+data/raw/
+data/processed/*
+!data/processed/.gitkeep
+
+# Model binaries
+models/*
+!models/.gitkeep
+*.joblib
+*.pkl
+
+# Secrets
+.env
+*.pem
+*.key
+credentials*.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/settings.local.json
