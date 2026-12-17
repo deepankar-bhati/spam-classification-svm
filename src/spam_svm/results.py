@@ -53,8 +53,23 @@ def update_metrics(section: str, value: Any, dest: Path | None = None) -> Path:
 
 
 def get_path(data: dict[str, Any], dotted: str) -> Any:
-    """metrics['a']['b'][0] via 'a.b.0'."""
+    """metrics['a']['b'][0] via 'a.b.0'. Keys that themselves contain dots (e.g.
+    'ham_fpr_le_0.01') are matched greedily: the longest run of segments that forms an
+    existing key wins."""
+    parts = dotted.split(".")
     cur: Any = data
-    for part in dotted.split("."):
-        cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+    i = 0
+    while i < len(parts):
+        if isinstance(cur, list):
+            cur = cur[int(parts[i])]
+            i += 1
+            continue
+        for j in range(len(parts), i, -1):
+            key = ".".join(parts[i:j])
+            if key in cur:
+                cur = cur[key]
+                i = j
+                break
+        else:
+            raise KeyError(".".join(parts[i:]))
     return cur

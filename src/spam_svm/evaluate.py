@@ -24,7 +24,7 @@ import joblib
 import numpy as np
 from sklearn.calibration import calibration_curve
 from sklearn.metrics import (brier_score_loss, precision_recall_curve, precision_recall_fscore_support,
-                             roc_curve)
+                             roc_auc_score, roc_curve)
 
 from spam_svm import plots
 from spam_svm.audit import feature_category, is_posthoc, redact
@@ -74,8 +74,21 @@ MARKETING = {"free", "offer", "save", "discount", "deal", "order", "price", "buy
              "click", "subscribe", "unsubscribe", "promotion", "win", "bonus", "limited"}
 
 
-def failure_bucket(rec, tokens: list[str]) -> str:
-    """Abstract, content-free description of why a message is hard. First matching rule wins."""
+MAILING_FOOTER = {"unsubscribe", "newsletter", "subscription", "subscribe", "subscribed", "mailing"}
+
+
+def bucket_tokens(rec) -> list[str]:
+    """Unstemmed, placeholder-normalised tokens for bucketing (independent of the model's cleaning)."""
+    from spam_svm.preprocessing import clean_tokens
+    return clean_tokens(f"{rec.subject}\n{rec.body}")
+
+
+def failure_bucket(rec, tokens: list[str] | None = None) -> str:
+    """Abstract, content-free description of why a message is hard. First matching rule wins.
+
+    `tokens` must be UNSTEMMED (see bucket_tokens): the lexicon checks below use whole words.
+    """
+    tokens = bucket_tokens(rec) if tokens is None else tokens
     n = len(tokens)
     body_tokens = len(rec.body.split())
     letters = re.sub(r"[^A-Za-z]", "", rec.body)
@@ -88,14 +101,14 @@ def failure_bucket(rec, tokens: list[str]) -> str:
         return "non-English or encoded text"
     if n < 40:
         return "short message"
+    if rec.has_html and MAILING_FOOTER & set(tokens):
+        return "HTML newsletter / commercial mailing"
     urls = len(_URL_N.findall(" ".join(tokens)))
     if urls >= 5 or urls / max(n, 1) > 0.05:
         return "link-heavy"
     mk = sum(1 for t in tokens if t in MARKETING)
-    if rec.has_html and ("unsubscribe" in tokens or "newsletter" in tokens or "subscription" in tokens):
-        return "HTML newsletter / commercial mailing"
     if mk / max(n, 1) > 0.01 or mk >= 5:
-        return "marketing wording in plain text"
+        return "marketing wording (HTML)" if rec.has_html else "marketing wording (plain text)"
     if rec.has_html:
         return "other HTML"
     return "conversational plain text"
@@ -233,29 +246,8 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
     }
 
     # 6. forensics (no text: IDs are corpus file names, buckets are abstract)
-    tokens = [t.split(" ") if t else [] for t in final.named_steps["clean"].transform(X)["text_words"]]
     by_id = {r.id: r for r in test}
-
-    def item(i):
-        rec = by_id[ids[i]]
-        return {"id": ids[i], "source3": src[i], "score": float(s_final[i]),
-                "bucket": failure_bucket(rec, tokens[i]), "n_tokens": len(tokens[i]),
-                "has_html": bool(rec.has_html)}
-
-    fp_idx = np.where((p_final == 1) & (y == 0))[0]
-    fn_idx = np.where((p_final == 0) & (y == 1))[0]
-    hard_fp = [item(i) for i in fp_idx if src[i] == "hard_ham"]
-    forensics = {
-        "all_false_positives": [item(i) for i in fp_idx[np.argsort(-s_final[fp_idx])]],
-        "all_false_negatives": [item(i) for i in fn_idx[np.argsort(s_final[fn_idx])]],
-        "hard_ham_false_positives": hard_fp,
-        "bucket_counts": {
-            "false_positives": _count([item(i)["bucket"] for i in fp_idx]),
-            "false_negatives": _count([item(i)["bucket"] for i in fn_idx]),
-            "hard_ham_false_positives": _count([h["bucket"] for h in hard_fp])},
-        "note": "IDs are corpus file names (message number + maintainer hash). No subject, body, address or "
-                "URL is stored; buckets come from rule-based structural features (failure_bucket).",
-    }
+    forensics = build_forensics(ids, y, src, p_final, s_final, by_id)
 
     # 6b. thresholds chosen on training OOF scores, applied once here
     oof_t = metrics["cv"]["thresholds_from_oof"]
@@ -356,7 +348,8 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
     curves = {"roc_final": roc_curve(y, s_final), "roc_base": roc_curve(y, s_base),
               "pr_final": precision_recall_curve(y, s_final), "pr_base": precision_recall_curve(y, s_base)}
     fig_dir = dry_run_dir if dry_run_dir is not None else path("figures_dir")
-    out["figures"] = [f.name for f in _figures(out, curves, s_final, y, src, w, names, stemmer, base_name, fig_dir)]
+    out["figures"] = [f.name for f in _figures(out, curves, s_final, y, src, w, names, stemmer, base_name, fig_dir,
+                                               prob=prob_cal)]
     if dry_run_dir is not None:
         out["evaluation_runs"] = runs_before
         out["DRY_RUN"] = "training sample, not the test set"
@@ -370,6 +363,81 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
                       "spam_recall": subsets["spam_recall"], "mcnemar": mcn,
                       "baseline_accuracy": baseline_metrics["accuracy"], "evaluation_runs": runs}, indent=1))
     return out
+
+
+def build_forensics(ids, y, src, pred, scores, by_id) -> dict[str, Any]:
+    def item(i):
+        rec = by_id[ids[i]]
+        toks = bucket_tokens(rec)
+        return {"id": str(ids[i]), "source3": str(src[i]), "score": float(scores[i]),
+                "bucket": failure_bucket(rec, toks), "n_tokens": len(toks), "has_html": bool(rec.has_html)}
+
+    fp_idx = np.where((pred == 1) & (y == 0))[0]
+    fn_idx = np.where((pred == 0) & (y == 1))[0]
+    fps = [item(i) for i in fp_idx[np.argsort(-scores[fp_idx])]]
+    fns = [item(i) for i in fn_idx[np.argsort(scores[fn_idx])]]
+    hard_fp = [f for f in fps if f["source3"] == "hard_ham"]
+    return {
+        "all_false_positives": fps, "all_false_negatives": fns, "hard_ham_false_positives": hard_fp,
+        "bucket_counts": {"false_positives": _count([f["bucket"] for f in fps]),
+                          "false_negatives": _count([f["bucket"] for f in fns]),
+                          "hard_ham_false_positives": _count([h["bucket"] for h in hard_fp])},
+        "note": "IDs are corpus file names (message number + maintainer hash). No subject, body, address or "
+                "URL is stored; buckets come from rule-based structural features on unstemmed tokens "
+                "(failure_bucket); n_tokens counts unstemmed cleaned tokens of subject + body.",
+    }
+
+
+def refresh_descriptive(reason: str) -> dict[str, Any]:
+    """Recompute ONLY descriptive outputs (forensics buckets, calibration bin counts, figures)
+    from the same saved models.
+
+    Every test prediction and score must be bit-identical to the stored evaluation, which is
+    checked first; no metric is recomputed and the evaluation-run counter is not changed.
+    Each refresh is logged with its reason under test["descriptive_revisions"].
+    """
+    cfg = load_config()
+    metrics = load_metrics()
+    t = metrics.get("test")
+    if not t:
+        raise SystemExit("no stored test evaluation to refresh")
+    verify_frozen_test_split()
+    test = load_split("test")
+    X = records_to_frame(test)
+    ids, y, src = labels(test)
+    models = {k: joblib.load(path("models_dir") / f) for k, f in MODEL_FILES.items()}
+    final = models["final"]
+    s = final.decision_function(X)
+    p = final.predict(X)
+    stored = {f["id"]: f["score"] for f in t["forensics"]["all_false_positives"] + t["forensics"]["all_false_negatives"]}
+    now = {str(ids[i]): float(s[i]) for i in np.where(p != y)[0]}
+    same = (stored == now and float(np.mean(p == y)) == t["overall"]["accuracy"]
+            and float(roc_auc_score(y, s)) == t["overall"]["roc_auc"])
+    s_base = _scores(models["baseline"], X)
+    prob = models["calibrated"].predict_proba(X)[:, 1]
+    same = same and float(brier_score_loss(y, prob)) == t["calibration"]["brier_score"]
+    if not same:
+        raise SystemExit("saved models no longer reproduce the stored test results; refusing to refresh")
+
+    t["forensics"] = build_forensics(ids, y, src, p, s, {r.id: r for r in test})
+    edges = np.linspace(0, 1, 11)
+    counts = np.histogram(prob, bins=edges)[0]
+    t["calibration"]["reliability_curve"]["bin_edges"] = edges
+    t["calibration"]["reliability_curve"]["bin_counts_all_bins"] = counts
+    w = final.named_steps["clf"].coef_.ravel()
+    names = feature_names(final.named_steps["features"])
+    curves = {"roc_final": roc_curve(y, s), "roc_base": roc_curve(y, s_base),
+              "pr_final": precision_recall_curve(y, s), "pr_base": precision_recall_curve(y, s_base)}
+    t["figures"] = [f.name for f in _figures(t, curves, s, y, src, w, names, cfg["model"]["pre"].get("stemmer", "none"),
+                                             cfg["baseline_model"]["model"], path("figures_dir"), prob=prob)]
+    t["figure_check"] = check_figures()
+    t.setdefault("descriptive_revisions", []).append({
+        "at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"), "reason": reason,
+        "verified_identical": ["all test predictions", "error-set decision scores", "accuracy", "ROC-AUC",
+                               "calibrated Brier score"]})
+    update_metrics("test", t)
+    print(json.dumps(t["forensics"]["bucket_counts"], indent=1))
+    return t
 
 
 def _count(items) -> dict[str, int]:
@@ -413,7 +481,7 @@ def check_figures() -> dict[str, Any]:
     return {"all_ok": bool(ok), "figures": out}
 
 
-def _figures(out, curves, s, y, src, w, names, stemmer, base_name, d):
+def _figures(out, curves, s, y, src, w, names, stemmer, base_name, d, prob=None):
     import matplotlib.pyplot as plt
     plots.setup()
     files = []
@@ -486,10 +554,19 @@ def _figures(out, curves, s, y, src, w, names, stemmer, base_name, d):
     ax.plot([0, 1], [0, 1], color=plots.AXIS, linewidth=1, label="Perfect calibration")
     ax.plot(rc["mean_predicted"], rc["fraction_spam"], color=plots.SLOT[1], marker="o", markersize=5,
             label=f"Sigmoid-calibrated LinearSVC (Brier {out['calibration']['brier_score']:.4f})")
+    if prob is not None:
+        counts = np.histogram(prob, bins=np.linspace(0, 1, 11))[0]
+        nz = counts[counts > 0]
+        if len(nz) == len(rc["mean_predicted"]):
+            for xv, yv, n in zip(rc["mean_predicted"], rc["fraction_spam"], nz):
+                ax.annotate(f"n={n}", (xv, yv), xytext=(5, -9), textcoords="offset points", fontsize=6.5,
+                            color=plots.INK2)
     ax.set_xlabel("Mean predicted P(spam) in bin")
     ax.set_ylabel("Observed fraction spam in bin")
     ax.set_title(f"Reliability, frozen test set (n={out['n_test']:,}, 10 bins)", loc="left")
-    ax.legend(loc="upper left")
+    ax.set_xlim(-0.03, 1.08)
+    ax.set_ylim(-0.05, 1.08)
+    ax.legend(loc="lower right")
     files.append(plots.save(fig, d / "test_calibration_curve.png"))
 
     # threshold trade-off
@@ -508,7 +585,7 @@ def _figures(out, curves, s, y, src, w, names, stemmer, base_name, d):
         ax.plot([x2], [yv], marker="o", markersize=6, color=plots.SLOT[3], markeredgecolor="white")
         lab = {"default": "t=0 (default)", "ham_fpr_le_0.01": "t for OOF ham FPR≤1%",
                "ham_fpr_le_0.005": "t for OOF ham FPR≤0.5%"}.get(key, key)
-        ax.annotate(f"{lab}: recall {yv:.1f}%", (x2, yv), xytext=(6, -10 - 9 * list(out["thresholds"]).index(key)),
+        ax.annotate(f"{lab}: recall {yv:.1f}%", (x2, yv), xytext=(8, -3),
                     textcoords="offset points", fontsize=6.5, color=plots.INK2)
     ax.set_xscale("symlog", linthresh=1)
     ax.set_xlim(0, 100)
@@ -554,7 +631,13 @@ def main() -> None:
     ap.add_argument("--force", action="store_true", help="re-evaluate (the run counter in metrics.json increments)")
     ap.add_argument("--dry-run", type=Path, default=None,
                     help="code-path check on a TRAINING sample; writes only into this directory")
+    ap.add_argument("--refresh-descriptive", metavar="REASON", default=None,
+                    help="recompute only forensics buckets / calibration bin counts / figures, after verifying "
+                         "the saved models reproduce the stored test results exactly; REASON is logged")
     args = ap.parse_args()
+    if args.refresh_descriptive:
+        refresh_descriptive(args.refresh_descriptive)
+        return
     run(args.force, args.dry_run)
 
 
