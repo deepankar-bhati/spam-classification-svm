@@ -80,7 +80,8 @@ def confusion(y_true, y_pred) -> dict[str, int]:
 
 
 SUMMARY_KEYS = ("accuracy", "macro_f1", "spam_precision", "spam_recall", "spam_f1", "roc_auc",
-                "pr_auc", "fpr", "hard_ham_fpr", "easy_ham_fpr", "fit_seconds")
+                "pr_auc", "fpr", "hard_ham_fpr", "easy_ham_fpr", "fit_seconds", "train_accuracy",
+                "train_macro_f1", "coef_l2", "geometric_margin")
 
 
 def summarize_folds(folds: list[dict[str, Any]]) -> dict[str, Any]:

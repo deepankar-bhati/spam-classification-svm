@@ -23,11 +23,20 @@ INK, INK2, GRID, AXIS, NEUTRAL = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#9
 DPI = 300
 
 
+def _installed(family: str) -> bool:
+    from matplotlib import font_manager
+    return any(f.name == family for f in font_manager.fontManager.ttflist)
+
+
 def setup() -> None:
     plt.rcParams.update({
-        "font.family": "sans-serif",
-        "font.sans-serif": ["Segoe UI", "DejaVu Sans", "Arial"],
-        "font.size": 9, "axes.titlesize": 10, "axes.titleweight": "semibold", "axes.labelsize": 9,
+        # Per-glyph fallback chain (matplotlib >= 3.6 falls back across the font.family list):
+        # CJK and Arabic-script glyphs (Chinese spam tokens, charset remnants) come from
+        # Microsoft YaHei (CJK) and DejaVu Sans (Arabic script; bundled with matplotlib) where
+        # Segoe UI lacks them. Fonts that are not installed are skipped.
+        "font.family": [f for f in ("Segoe UI", "Microsoft YaHei", "DejaVu Sans")
+                        if f == "DejaVu Sans" or _installed(f)],
+        "font.size": 9, "axes.titlesize": 10, "axes.titleweight": "bold", "axes.labelsize": 9,
         "text.color": INK, "axes.labelcolor": INK2, "axes.edgecolor": AXIS, "axes.linewidth": 0.8,
         "xtick.color": INK2, "ytick.color": INK2, "xtick.labelsize": 8, "ytick.labelsize": 8,
         "axes.spines.top": False, "axes.spines.right": False,

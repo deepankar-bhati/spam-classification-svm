@@ -21,23 +21,32 @@ REDACTED = "[name]"
 _WORD_CASED = re.compile(r"\b[A-Za-z][A-Za-z]+\b")
 
 
-@lru_cache(maxsize=4)
-def _lexicon(stemmer: str = "none") -> dict[str, str]:
-    """token -> category. With a stemmer, the stemmed forms are added (for stemmed features)."""
+@lru_cache(maxsize=8)
+def _lexicon(stemmer: str = "none", posthoc: bool = False) -> dict[str, str]:
+    """token -> category. With a stemmer, the stemmed forms are added (for stemmed features).
+    `posthoc=True` adds the categories found by coefficient inspection (prefixed 'posthoc_')."""
+    cfg = load_config()
+    sources = [cfg["artifact_lexicon"]] + ([cfg.get("artifact_lexicon_posthoc", {})] if posthoc else [])
     out: dict[str, str] = {}
-    for category, words in load_config()["artifact_lexicon"].items():
-        for w in words:
-            out.setdefault(w, category)
-            if stemmer != "none":
-                out.setdefault(_stem(stemmer, w), category)
+    for lex in sources:
+        for category, words in lex.items():
+            for w in words:
+                out.setdefault(w, category)
+                if stemmer != "none":
+                    out.setdefault(_stem(stemmer, w), category)
     return out
 
 
+def is_posthoc(category: str | None) -> bool:
+    return bool(category) and category.startswith("posthoc_")
+
+
 def token_category(token: str, stemmer: str = "none") -> str | None:
+    """A-priori lexicon only (used by the EDA)."""
     return _lexicon(stemmer).get(token.lower())
 
 
-def feature_category(feature: str, stemmer: str = "none") -> str | None:
+def feature_category(feature: str, stemmer: str = "none", posthoc: bool = False) -> str | None:
     """Category of a vectorizer feature such as 'word__mailing list' or 'char__ rpm'.
 
     Word features: flagged if any token of the n-gram is in the lexicon.
@@ -47,7 +56,7 @@ def feature_category(feature: str, stemmer: str = "none") -> str | None:
     kind, _, text = feature.partition("__")
     if not text:
         kind, text = "word", feature
-    lex = _lexicon(stemmer)
+    lex = _lexicon(stemmer, posthoc)
     if kind == "char":
         for tok in text.split():
             if len(tok) >= 3 and tok in lex:

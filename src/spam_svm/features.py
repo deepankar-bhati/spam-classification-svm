@@ -134,28 +134,40 @@ def build_features(spec: dict[str, Any]) -> Pipeline:
       subject_weight:  None, or a weight for an extra subject-only word vectorizer
       scaler:          none | maxabs | standard   (standard = StandardScaler(with_mean=False))
     """
+    scaler = spec.get("scaler", "none")
+    if scaler not in SCALERS:
+        raise ValueError(f"unknown scaler {scaler!r}; expected one of {SCALERS}")
+
+    def block(vec: TfidfVectorizer):
+        # The scaler sits inside each block so that transformer_weights act AFTER scaling.
+        # MaxAbsScaler and StandardScaler(with_mean=False) are per-column, so per-block scaling
+        # equals scaling the concatenated matrix (tests/test_pipeline.py checks this); a global
+        # scaler after the union would silently undo any block weight.
+        if scaler == "maxabs":
+            return Pipeline([("tfidf", vec), ("scale", MaxAbsScaler())])
+        if scaler == "standard":
+            return Pipeline([("tfidf", vec), ("scale", StandardScaler(with_mean=False))])
+        return vec
+
     parts, weights = [], {}
     if spec.get("word"):
-        parts.append(("word", _tfidf(spec["word"], "word"), "text_words"))
+        parts.append(("word", block(_tfidf(spec["word"], "word")), "text_words"))
     if spec.get("char"):
-        parts.append(("char", _tfidf(spec["char"], "char_wb"), "text_chars"))
+        parts.append(("char", block(_tfidf(spec["char"], "char_wb")), "text_chars"))
     if spec.get("subject_weight"):
         word = spec.get("word") or {"ngram": [1, 2]}
-        parts.append(("subject", _tfidf(word, "word"), "subject_words"))
+        parts.append(("subject", block(_tfidf(word, "word")), "subject_words"))
         weights["subject"] = float(spec["subject_weight"])
     if not parts:
         raise ValueError("feature spec selects no vectorizer")
     union = ColumnTransformer(parts, remainder="drop", sparse_threshold=1.0,
                               transformer_weights=weights or None)
-    scaler = spec.get("scaler", "none")
-    if scaler not in SCALERS:
-        raise ValueError(f"unknown scaler {scaler!r}; expected one of {SCALERS}")
-    steps = [("union", union)]
-    if scaler == "maxabs":
-        steps.append(("scale", MaxAbsScaler()))
-    elif scaler == "standard":
-        steps.append(("scale", StandardScaler(with_mean=False)))
-    return Pipeline(steps)
+    return Pipeline([("union", union)])
+
+
+def vectorizer_of(fitted_block):
+    """The TfidfVectorizer inside a (possibly scaled) block of the union."""
+    return fitted_block.named_steps["tfidf"] if isinstance(fitted_block, Pipeline) else fitted_block
 
 
 def cleaner_from_spec(pre: dict[str, Any]) -> TextCleaner:

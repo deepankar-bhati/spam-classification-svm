@@ -65,6 +65,12 @@ def _fold_job(fold_id, tr, va, clean: pd.DataFrame, y, src, feat_spec, heads, tr
         m = classification_metrics(y[va], pred, s, src[va])
         m["fit_seconds"] = feat_seconds + clf_seconds
         m["clf_fit_seconds"] = clf_seconds
+        if hasattr(est, "coef_"):
+            coef = est.coef_
+            coef = coef.toarray() if hasattr(coef, "toarray") else np.asarray(coef)   # SVC(linear) on sparse X
+            w_norm = float(np.linalg.norm(coef.ravel()))
+            m["coef_l2"] = w_norm
+            m["geometric_margin"] = 1.0 / w_norm if w_norm > 0 else float("inf")
         m["convergence_warnings"] = sum(issubclass(w.category, ConvergenceWarning) for w in caught)
         m["other_warnings"] = sorted({f"{w.category.__name__}: {str(w.message)[:160]}" for w in caught
                                       if not issubclass(w.category, ConvergenceWarning)})

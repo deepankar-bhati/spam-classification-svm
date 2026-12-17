@@ -22,11 +22,16 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "jupyter", "nbconvert", "ipykernel"]
+dev = ["pytest", "jupyter", "nbconvert", "nbformat", "ipykernel", "pillow"]
 
 [project.scripts]
 spam-svm-download = "spam_svm.download_data:main"
 spam-svm-prepare = "spam_svm.data_loader:main"
+spam-svm-eda = "spam_svm.eda:main"
+spam-svm-experiments = "spam_svm.experiments:main"
+spam-svm-train = "spam_svm.train:main"
+spam-svm-evaluate = "spam_svm.evaluate:main"
+spam-svm-predict = "spam_svm.predict:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

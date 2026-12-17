@@ -268,7 +268,7 @@ def _figures(eda, zipf_curves, lens, src):
             ax.grid(axis="y", visible=False)
             ax.set_xlim(0, xmax)
         fig.suptitle(f"{title} by document share, training split", x=0.01, ha="left",
-                     fontsize=10, fontweight="semibold")
+                     fontsize=10, fontweight="bold")
         fig.text(0.01, -0.035, "† = corpus-provenance token (mailing-list name, list footer, MIME/HTML residue, "
                  "mail client, URL piece or reply marker; config artifact_lexicon). Stop words and placeholders\n"
                  "excluded. [name] = token used almost only as a capitalised proper noun in the training text, "

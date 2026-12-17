@@ -101,7 +101,7 @@ def test_plain_text_email():
 
 def test_html_only_email_is_rendered_to_visible_text():
     raw = make_email({"Subject": "Offer", "Content-Type": "text/html"},
-                     "<html><body><h1>Big</h1><p>Visible <a href='http://x.example'>link text</a></p></body></html>")
+                     "<html><body><h1>Big</h1><p>Visible <a href='http://x.example.com'>link text</a></p></body></html>")
     p = parse_email_bytes(raw)
     assert p.has_html and "Visible" in p.body and "link text" in p.body and "<p>" not in p.body
 

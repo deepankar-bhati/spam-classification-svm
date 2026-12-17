@@ -167,20 +167,27 @@ def _stem(name: str, token: str) -> str:
     return _stemmer(name).stem(token)
 
 
+_URL_MARK, _EMAIL_MARK = "\ue000", "\ue001"      # private-use code points: cannot start a tag
+
+
 def normalize_text(text: str, *, placeholders: bool = True, strip_html_residue: bool = True) -> str:
     """Lowercase, optionally strip leftover tags, optionally insert canonical placeholders.
 
-    Order matters: tags are removed before placeholders are inserted (so `<URL>` is never
-    mistaken for a tag), and URLs are replaced before e-mail addresses and numbers (so the
-    digits inside a URL do not become `<NUM>`).
+    Order matters. URLs and addresses are first swapped for private-use marker characters,
+    so that an address written as `Name <user@host>` is not mistaken for an HTML tag (a
+    marker cannot start a tag), while a URL inside a real tag (`href="..."`) is still
+    removed together with that tag. URLs are replaced before addresses and numbers, so
+    digits inside a URL never become `<NUM>`.
     """
+    if placeholders:
+        text = _URL_FULL.sub(f" {_URL_MARK} ", text)
+        text = _EMAIL_ADDR.sub(f" {_EMAIL_MARK} ", text)
     if strip_html_residue and "<" in text:
         text = unescape(_RESIDUAL_TAG.sub(" ", text))
     text = text.lower()
     if placeholders:
-        text = _URL_FULL.sub(f" {URL_TOKEN} ", text)
-        text = _EMAIL_ADDR.sub(f" {EMAIL_TOKEN} ", text)
         text = _NUMBER.sub(f" {NUM_TOKEN} ", text)
+        text = text.replace(_URL_MARK, f" {URL_TOKEN} ").replace(_EMAIL_MARK, f" {EMAIL_TOKEN} ")
     return text
 
 

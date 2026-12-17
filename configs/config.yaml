@@ -63,6 +63,12 @@ artifact_lexicon:
   url_or_domain_piece: [http, https, www, com, net, org, ie, uk, edu]
   reply_quote_marker: [re, fwd, fw, wrote, original, quoted, writes]
 
+# Added AFTER inspecting the coefficients of the training-fitted final model, and BEFORE the
+# test set was scored. Reported separately from the a-priori lexicon above; the model is unchanged.
+artifact_lexicon_posthoc:
+  posthoc_feed_item_template: [url, date]     # "URL: <link> Date: <timestamp | not supplied>" news-feed items (easy_ham)
+  posthoc_timestamp_letter: [t, z]            # the T / Z letters of ISO timestamps, e.g. 2002-08-22T10:00Z
+
 # --------------------------------------------------------------------------- Phases D-E: CV
 cv:
   n_splits: 5
@@ -85,3 +91,24 @@ selection:
   c_choice: "highest score on the C grid; within 0.001 of the best, the smallest C (stronger regularisation)"
   parsimony: "if no option clears the bar, keep the simpler one (listed first in each study)"
   header_mode: "fixed to body_subject_only; with_selected_headers is reported as a leakage ablation only"
+
+# --------------------------------------------------------------------------- locked models
+# Copied verbatim from reports/metrics.json["cv"]["selected"] / ["baselines"]["strongest"]
+# after the CV study; train.py refuses to run if these differ from the CV selection.
+model:
+  pre:
+    header_mode: body_subject_only
+    placeholders: true
+    stopwords: none
+    stemmer: porter
+    strip_html_residue: true
+  feat:
+    word: {ngram: [1, 2], min_df: 2, max_df: 1.0, sublinear_tf: true}
+    char: null
+    subject_weight: null
+    scaler: maxabs
+  clf: {type: LinearSVC, loss: squared_hinge, class_weight: null, C: 0.1}
+
+baseline_model:                # strongest CV baseline (by selection score), same features
+  model: SGDClassifier(hinge)
+  params: {alpha: 0.001}
