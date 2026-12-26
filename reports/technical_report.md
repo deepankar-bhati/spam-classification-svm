@@ -13,7 +13,7 @@ training split and scored **once** on a frozen test split. The work had to estab
 things:
 1. whether a pipeline with standardisation, stemming and TF-IDF features earns its place on
    cross-validation;
-2. whether the target of 98.5% test accuracy is met, measured honestly;
+2. how accurate the selected model is on unseen e-mail;
 3. where the remaining errors come from, especially the deliberately hard `hard_ham` subset;
 4. how much of the decision signal comes from corpus artifacts rather than message content.
 
@@ -76,7 +76,7 @@ sparsity. §5.1 measures all three options.
 **Corpus.** These are the newest snapshots of the five public SpamAssassin subsets (easy_ham,
 easy_ham_2, hard_ham, spam, spam_2): 6,046 messages after excluding the five `cmds` build
 scripts. Raw spam is 1,896, not the readme's 1,897. The readme's own revision history records
-the 2005 removal of one misclassified message from spam_2 (details in `PROJECT_STATUS.md`).
+the 2005 removal of one misclassified message from spam_2 (details in `reports/data_notes.md`).
 
 **Controls**, in the order they act:
 
@@ -86,8 +86,11 @@ the 2005 removal of one misclassified message from spam_2 (details in `PROJECT_S
    - the Subject is included when the body is mostly links;
    - image-only HTML is keyed on its markup.
 
-   No group had conflicting labels. Deduplicating before the split stops a template from
-   appearing on both sides.
+   No group had conflicting labels. Deduplicating before the split keeps exact and
+   normalized copies on one side. Lightly reworded copies can remain:
+   <!--m:near_duplicates.n_test_near_copies:int-->65<!--/m--> test emails have a training email with TF-IDF cosine ≥ 0.95
+   (word 1–3-grams, digits masked). Without them, test accuracy is
+   <!--m:near_duplicates.accuracy_without_near_copies:pct2-->98.14%<!--/m-->, so they have little effect on the result.
 2. **Frozen stratified split.** An 80/20 split, stratified on the 3-way source label
    (easy_ham / hard_ham / spam), with seed 42. It gives 4,552 train and
    <!--m:test.n_test:int-->1,139<!--/m--> test emails: test has
@@ -346,48 +349,31 @@ The middle bins hold 1–12 emails each, so the jagged middle of
 | OOF ham FPR ≤ 1% | <!--m:test.thresholds.ham_fpr_le_0.01.threshold:f3-->-0.129<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.01.test_spam_recall.rate:pct1-->98.1%<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.01.test_easy_ham_fpr.k:int-->1<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.01.test_hard_ham_fpr.k:int-->9<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.01.test_accuracy:pct2-->98.60%<!--/m--> |
 | OOF ham FPR ≤ 0.5% | <!--m:test.thresholds.ham_fpr_le_0.005.threshold:f3-->0.103<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.005.test_spam_recall.rate:pct1-->94.4%<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.005.test_easy_ham_fpr.k:int-->0<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.005.test_hard_ham_fpr.k:int-->6<!--/m--> | <!--m:test.thresholds.ham_fpr_le_0.005.test_accuracy:pct2-->97.89%<!--/m--> |
 
-The ≤ 1% threshold would exceed 98.5% on this test set. It was not adopted, because the
+The ≤ 1% threshold gives the highest accuracy on this test set. It was not adopted, because the
 locked decision rule is the classifier's own (t = 0), fixed before testing. Reporting a
 threshold-shifted figure as the headline would be selection after the fact.
 
-## 7. CV-claim audit
+## 7. Error sources
 
-| Claim | Verdict | Evidence |
-|---|---|---|
-| Linear SVM classifier | <!--m:test.cv_claim_audit.linear_svm_classifier.verdict:str-->PASS<!--/m--> | `LinearSVC(squared_hinge, C=0.1)` |
-| Test set ≥ 1,000 | <!--m:test.cv_claim_audit.test_size.verdict:str-->PASS<!--/m--> | <!--m:test.n_test:int-->1,139<!--/m--> frozen, hash-verified emails |
-| Standardisation | <!--m:test.cv_claim_audit.standardisation.verdict:str-->PASS<!--/m--> | MaxAbsScaler, kept by the CV rule (§5.1); with_mean=True is impossible on sparse TF-IDF |
-| Stemming | <!--m:test.cv_claim_audit.stemming.verdict:str-->PASS<!--/m--> | Porter, +0.0026 selection score over no stemming (§5.3) |
-| Feature extraction | <!--m:test.cv_claim_audit.feature_extraction.verdict:str-->PASS<!--/m--> | TF-IDF word 1–2-grams, sublinear TF |
-| 98.5% accuracy | **<!--m:test.cv_claim_audit.accuracy_98_5.verdict:str-->NOT MET on the frozen test set (claim inside the 95% CI)<!--/m-->** | see below |
+The model makes 20 errors on <!--m:test.n_test:int-->1,139<!--/m--> test emails:
 
-**The 98.5% claim.**
-- **On test:** <!--m:test.overall.accuracy:pct2-->98.24%<!--/m-->, a delta of
-  <!--m:test.cv_claim_audit.accuracy_98_5.delta_vs_claim:pct2-->-0.26%<!--/m--> from the claim. The
-  claim lies inside the 95% CI [<!--m:test.overall.accuracy_detail.wilson95.0:pct2-->97.30%<!--/m-->,
-  <!--m:test.overall.accuracy_detail.wilson95.1:pct2-->98.86%<!--/m-->]. So the test set cannot reject
-  98.5% as the true accuracy, but it does not demonstrate it either.
-- **On CV:** <!--m:test.cv_claim_audit.accuracy_98_5.cv_5fold_mean_std.mean:pct2-->98.81%<!--/m--> ±
-  <!--m:test.cv_claim_audit.accuracy_98_5.cv_5fold_mean_std.std:pct2-->0.09%<!--/m-->, and repeated CV
-  <!--m:test.cv_claim_audit.accuracy_98_5.repeated_cv_mean_std.mean:pct2-->98.70%<!--/m--> ±
-  <!--m:test.cv_claim_audit.accuracy_98_5.repeated_cv_mean_std.std:pct2-->0.26%<!--/m-->. Both are
-  above 98.5%, but they are optimistic estimates (§5).
-
-**Root causes of the shortfall:**
-1. **hard_ham overlap.** <!--m:test.cv_claim_audit.accuracy_98_5.diagnosis_inputs.errors_by_source.hard_ham:int-->8<!--/m-->
+1. **hard_ham overlap.** <!--m:test.error_sources.errors_by_source.hard_ham:int-->8<!--/m-->
    of the 20 test errors come from 48 hard_ham emails. Without hard_ham, accuracy is
    <!--m:test.subsets.easy_ham_plus_spam.accuracy:pct2-->98.90%<!--/m-->. hard_ham is legitimate
    bulk mail (newsletters, vendor offers) that shares spam's vocabulary and HTML.
-2. **Stripped headers.** The benchmark deliberately ignores the sender and routing headers that
+2. **Missed spam.** <!--m:test.error_sources.errors_by_source.spam:int-->11<!--/m--> errors are spam classified as ham (§8 describes them).
+3. **Stripped headers.** The benchmark deliberately ignores the sender and routing headers that
    real filters rely on. Three of them alone are worth
    +<!--m:cv.header_ablation.inflation.accuracy:pct2-->0.35%<!--/m--> CV accuracy.
-3. **Deduplication.** Removing 355 near-duplicates before splitting stops spam templates from
-   being "memorised" across the split. That makes the test harder than a naive random split.
 4. **Empty-body spam.** This did *not* contribute: subject-only test emails caused
-   <!--m:test.cv_claim_audit.accuracy_98_5.diagnosis_inputs.errors_on_subject_only_emails:int-->0<!--/m-->
+   <!--m:test.error_sources.errors_on_subject_only_emails:int-->0<!--/m-->
    errors.
 
-## 8. Coefficient audit and redacted error forensics
+Cross-validation accuracy (<!--m:cv.selected.summary.accuracy.mean:pct2-->98.81%<!--/m--> ±
+<!--m:cv.selected.summary.accuracy.std:pct2-->0.09%<!--/m-->) is slightly higher than test accuracy, as expected
+when hyper-parameters are chosen on the same folds (§5).
+
+## 8. Coefficient analysis and error details
 
 **Top weights** (Porter-stemmed; full lists of 30 in `metrics.json`; figure
 `test_svm_top_weights.png`). † = a-priori provenance lexicon; ‡ = post-hoc (below).

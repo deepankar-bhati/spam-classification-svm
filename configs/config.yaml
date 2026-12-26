@@ -37,7 +37,7 @@ split:
   stratify_on: source3        # 3-way: easy_ham / hard_ham / spam
   min_test_emails: 1000
 
-# --------------------------------------------------------------------------- Phase C: EDA
+# --------------------------------------------------------------------------- EDA
 eda:
   short_message_tokens: 20    # fewer cleaned tokens than this = "short"
   top_k: 25
@@ -69,7 +69,7 @@ artifact_lexicon_posthoc:
   posthoc_feed_item_template: [url, date]     # "URL: <link> Date: <timestamp | not supplied>" news-feed items (easy_ham)
   posthoc_timestamp_letter: [t, z]            # the T / Z letters of ISO timestamps, e.g. 2002-08-22T10:00Z
 
-# --------------------------------------------------------------------------- Phases D-E: CV
+# --------------------------------------------------------------------------- CV
 cv:
   n_splits: 5
   stratify_on: source3

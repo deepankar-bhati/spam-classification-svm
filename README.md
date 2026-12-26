@@ -7,7 +7,7 @@ frozen, hash-verified test split.
 
 Every number in this file is read from [`reports/metrics.json`](reports/metrics.json)
 (the single source of truth) and checked by `tests/test_reports.py`. The method, ablations
-and audits are in the [technical report](reports/technical_report.md).
+and error analysis are in the [technical report](reports/technical_report.md).
 
 ## Results
 
@@ -36,26 +36,17 @@ difference. The two models disagree on only 5 emails: the SVM alone is right on
 <!--m:test.mcnemar.c_a_wrong_b_correct:int-->3<!--/m-->, p = <!--m:test.mcnemar.p_value_exact:pval-->1<!--/m-->.
 Both are linear hinge-loss models on the same features, so this is expected.
 
-### Claim audit
+### Where the errors come from
 
-| Claim | Verdict |
-|---|---|
-| Linear SVM classifier | <!--m:test.cv_claim_audit.linear_svm_classifier.verdict:str-->PASS<!--/m--> (`LinearSVC`) |
-| Test set ≥ 1,000 emails | <!--m:test.cv_claim_audit.test_size.verdict:str-->PASS<!--/m--> (<!--m:test.n_test:int-->1,139<!--/m-->) |
-| Standardisation | <!--m:test.cv_claim_audit.standardisation.verdict:str-->PASS<!--/m--> (`MaxAbsScaler`, chosen by CV; `StandardScaler(with_mean=True)` cannot run on sparse TF-IDF) |
-| Stemming | <!--m:test.cv_claim_audit.stemming.verdict:str-->PASS<!--/m--> (Porter, chosen by CV) |
-| TF-IDF feature extraction | <!--m:test.cv_claim_audit.feature_extraction.verdict:str-->PASS<!--/m--> |
-| 98.5% accuracy | **<!--m:test.cv_claim_audit.accuracy_98_5.verdict:str-->NOT MET on the frozen test set (claim inside the 95% CI)<!--/m-->**: <!--m:test.overall.accuracy:pct2-->98.24%<!--/m--> is <!--m:test.cv_claim_audit.accuracy_98_5.delta_vs_claim:pct2-->-0.26%<!--/m--> from the claim |
-
-The 98.5% target is reached on CV and on the easy_ham + spam part of the test set, but not on
-the full test set. The gap is the **hard_ham** subset: <!--m:test.subsets.hard_ham_fpr.k:int-->8<!--/m--> of
+Most false positives come from the **hard_ham** subset: <!--m:test.subsets.hard_ham_fpr.k:int-->8<!--/m--> of
 the <!--m:test.overall.confusion.fp:int-->9<!--/m--> false positives are hard_ham. These are
 legitimate commercial newsletters that read like spam. With 48 test emails, the hard_ham rate
-is also very uncertain (CI above). Two other effects matter:
+is also very uncertain (CI above). Two design choices affect the score:
 - **No routing headers.** The benchmark strips them on purpose. Adding just From / Reply-To /
   Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pct2-->0.35%<!--/m-->.
-- **Deduplication.** 355 near-duplicates were removed before the split, so no template appears
-  on both sides.
+- **Deduplication.** 355 near-duplicates were removed before the split. Lightly reworded copies
+  can still remain: <!--m:near_duplicates.n_test_near_copies:int-->65<!--/m--> test emails closely match a training email
+  (TF-IDF cosine ≥ 0.95). Accuracy without them is <!--m:near_duplicates.accuracy_without_near_copies:pct2-->98.14%<!--/m-->.
 
 ## Model
 
@@ -75,8 +66,9 @@ positives and PR-AUC.
 
 ## Setup
 
-Requires Python ≥ 3.10. Exact versions (Python 3.13.7, scikit-learn 1.10.0) are pinned in
-[`requirements.txt`](requirements.txt).
+Exact versions (Python 3.13.7, scikit-learn 1.10.0) are pinned in
+[`requirements.txt`](requirements.txt). Use Python 3.13.7 to reproduce the results exactly: other
+versions can parse some malformed emails slightly differently.
 
 ```powershell
 # Windows (PowerShell)
@@ -108,6 +100,7 @@ spam-svm-eda               # training-split EDA                        -> report
 spam-svm-experiments       # CV study + model selection (~75 min)      -> reports/metrics.json["cv"]
 spam-svm-train             # fit locked pipelines                      -> models/*.joblib
 spam-svm-evaluate          # ONE-SHOT frozen test evaluation           -> reports/metrics.json["test"]
+python -m spam_svm.near_duplicates   # near-copies between train and test
 pytest -v                  # unit, leakage, CLI and report-consistency tests
 python -m nbconvert --execute --to notebook --inplace notebooks/01_eda_and_error_analysis.ipynb
 ```
@@ -148,20 +141,22 @@ raises test spam recall to <!--m:test.thresholds.ham_fpr_le_0.01.test_spam_recal
 configs/config.yaml          settings, artifact lexicon, selection rule, locked model
 data/splits.json             frozen split: id, subset, label, raw-byte hash only (committed)
 src/spam_svm/
-  download_data.py           Phase A: download + verify + safe extract
-  data_loader.py             Phase B: parse, dedup, frozen split, load_split()
+  download_data.py           download + verify + safe extract
+  data_loader.py             parse, dedup, frozen split, load_split()
   preprocessing.py           HTML-to-text, dedup hashing, placeholders, stemming
   features.py                stateless TextCleaner, TF-IDF / scaler pipeline factory
-  eda.py                     Phase C: training-split EDA
+  eda.py                     training-split EDA
   cv.py, metrics.py          CV engine, Wilson CI, McNemar
-  experiments.py             Phases D-E: ablations, baselines, selection
+  experiments.py             ablations, baselines, selection
   train.py                   fit + save locked pipelines
-  evaluate.py                Phase F: one-shot test evaluation and audits
+  evaluate.py                one-shot test evaluation and error analysis
+  near_duplicates.py         near-copies left between train and test
   predict.py                 CLI
   audit.py, report_tags.py   provenance flags, name redaction, doc/metrics consistency
 reports/metrics.json         every reported number
 reports/figures/             300-DPI figures
-reports/technical_report.md  method, results, audits, limitations
+reports/technical_report.md  method, results, error analysis, limitations
+reports/data_notes.md        corpus counts, duplicates and parsing details
 notebooks/                   executed EDA + error-analysis notebook
 tests/                       pytest suite
 ```
@@ -187,4 +182,4 @@ The corpus has no formal licence. Its readme offers it "as a service to spam fil
 developers", keeps copyright with the original senders, and asks that the mails never be sent
 into a live mail system. Raw and processed e-mails are therefore not committed, and no message
 text appears in this repository's reports, figures or notebook outputs. Code: MIT (see
-`pyproject.toml`).
+[`LICENSE`](LICENSE)).

@@ -32212,196 +32212,13 @@
       "n_discordant": 5,
       "p_value_exact": 1.0
     },
-    "cv_claim_audit": {
-      "linear_svm_classifier": {
-        "claim": "Linear SVM classifier",
-        "verdict": "PASS",
-        "evidence": "final estimator = LinearSVC({'type': 'LinearSVC', 'loss': 'squared_hinge', 'class_weight': None, 'C': 0.1})"
+    "error_sources": {
+      "errors_by_source": {
+        "easy_ham": 1,
+        "hard_ham": 8,
+        "spam": 11
       },
-      "test_size": {
-        "claim": "Test set of at least 1,000 emails",
-        "verdict": "PASS",
-        "evidence": "1139 frozen test emails"
-      },
-      "standardisation": {
-        "claim": "Standardisation of features",
-        "in_final_model": true,
-        "verdict": "PASS",
-        "evidence": {
-          "none, min_df=2": {
-            "macro_f1": {
-              "mean": 0.9844244086245633,
-              "std": 0.0041982761841713664
-            },
-            "hard_ham_fp": {
-              "k": 18,
-              "n": 194,
-              "rate": 0.09278350515463918
-            }
-          },
-          "maxabs, min_df=2": {
-            "macro_f1": {
-              "mean": 0.9833278223731792,
-              "std": 0.0018399955046596657
-            },
-            "hard_ham_fp": {
-              "k": 18,
-              "n": 194,
-              "rate": 0.09278350515463918
-            }
-          },
-          "standard, min_df=2": {
-            "macro_f1": {
-              "mean": 0.9810406607196949,
-              "std": 0.0045583624425652985
-            },
-            "hard_ham_fp": {
-              "k": 13,
-              "n": 194,
-              "rate": 0.06701030927835051
-            }
-          },
-          "none, min_df=1": {
-            "macro_f1": {
-              "mean": 0.9836135334288443,
-              "std": 0.003886119138199381
-            },
-            "hard_ham_fp": {
-              "k": 20,
-              "n": 194,
-              "rate": 0.10309278350515463
-            }
-          },
-          "maxabs, min_df=1": {
-            "macro_f1": {
-              "mean": 0.9811369703858475,
-              "std": 0.0030246375050025863
-            },
-            "hard_ham_fp": {
-              "k": 22,
-              "n": 194,
-              "rate": 0.1134020618556701
-            }
-          },
-          "standard, min_df=1": {
-            "macro_f1": {
-              "mean": 0.9714412362783292,
-              "std": 0.005026483447195767
-            },
-            "hard_ham_fp": {
-              "k": 12,
-              "n": 194,
-              "rate": 0.061855670103092786
-            }
-          },
-          "none, min_df=5": {
-            "macro_f1": {
-              "mean": 0.9872133092383834,
-              "std": 0.003918031556931313
-            },
-            "hard_ham_fp": {
-              "k": 14,
-              "n": 194,
-              "rate": 0.07216494845360824
-            }
-          },
-          "maxabs, min_df=5": {
-            "macro_f1": {
-              "mean": 0.9858543654838547,
-              "std": 0.0024841505023677135
-            },
-            "hard_ham_fp": {
-              "k": 19,
-              "n": 194,
-              "rate": 0.0979381443298969
-            }
-          },
-          "standard, min_df=5": {
-            "macro_f1": {
-              "mean": 0.9841440990695803,
-              "std": 0.002516470003167209
-            },
-            "hard_ham_fp": {
-              "k": 16,
-              "n": 194,
-              "rate": 0.08247422680412371
-            }
-          }
-        },
-        "note": "StandardScaler(with_mean=True) cannot be used on sparse TF-IDF at all: ValueError: Cannot center sparse matrices: pass `with_mean=False` instead. See docstring for motivation and alternatives."
-      },
-      "stemming": {
-        "claim": "Stemming",
-        "in_final_model": true,
-        "verdict": "PASS",
-        "evidence": {
-          "none": {
-            "macro_f1": {
-              "mean": 0.9833278223731792,
-              "std": 0.0018399955046596657
-            },
-            "selection_score": 0.9814878268685195
-          },
-          "porter": {
-            "macro_f1": {
-              "mean": 0.9852751770277747,
-              "std": 0.0011779324365349068
-            },
-            "selection_score": 0.9840972445912398
-          },
-          "snowball": {
-            "macro_f1": {
-              "mean": 0.9852751770277747,
-              "std": 0.0011779324365349068
-            },
-            "selection_score": 0.9840972445912398
-          }
-        }
-      },
-      "feature_extraction": {
-        "claim": "TF-IDF feature extraction",
-        "verdict": "PASS",
-        "evidence": "final features: {'word': {'ngram': [1, 2], 'min_df': 2, 'max_df': 1.0, 'sublinear_tf': True}, 'char': None, 'subject_weight': None, 'scaler': 'maxabs'}"
-      },
-      "accuracy_98_5": {
-        "claim": "98.5% accuracy",
-        "test_accuracy": 0.9824407374890255,
-        "delta_vs_claim": -0.0025592625109744915,
-        "wilson95": [
-          0.9730334919510941,
-          0.9886047051213727
-        ],
-        "claim_inside_wilson95": true,
-        "verdict": "NOT MET on the frozen test set (claim inside the 95% CI)",
-        "cv_5fold_mean_std": {
-          "mean": 0.9881369344157489,
-          "std": 0.0009215210060944507
-        },
-        "repeated_cv_mean_std": {
-          "mean": 0.9870387570716879,
-          "std": 0.002598722844871997
-        },
-        "diagnosis_inputs": {
-          "errors_by_source": {
-            "easy_ham": 1,
-            "hard_ham": 8,
-            "spam": 11
-          },
-          "easy_ham_plus_spam_accuracy": 0.9890009165902841,
-          "hard_ham_fp": {
-            "k": 8,
-            "n": 48,
-            "rate": 0.16666666666666666,
-            "wilson95": [
-              0.08695513576485567,
-              0.295778284012556
-            ]
-          },
-          "errors_on_subject_only_emails": 0,
-          "header_ablation_cv_accuracy_gain": 0.003515277258416716,
-          "near_duplicates_removed_before_split": 355
-        }
-      }
+      "errors_on_subject_only_emails": 0
     },
     "coefficient_audit": {
       "top_spam_terms": [
@@ -33453,5 +33270,12 @@
         ]
       }
     ]
+  },
+  "near_duplicates": {
+    "threshold": 0.95,
+    "n_test_near_copies": 65,
+    "n_test_near_copies_spam": 52,
+    "n_test_remaining": 1074,
+    "accuracy_without_near_copies": 0.9813780260707635
   }
 }

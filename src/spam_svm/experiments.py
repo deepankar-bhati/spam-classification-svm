@@ -1,4 +1,4 @@
-"""Phases D-E: training-set cross-validation studies and model selection.
+"""Training-set cross-validation studies and model selection.
 
 Every number comes from 5-fold StratifiedKFold on the TRAINING split (n = 4,552),
 stratified on the 3-way source label, identical folds for every run. The test split

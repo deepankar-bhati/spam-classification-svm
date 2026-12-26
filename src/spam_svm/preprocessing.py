@@ -2,8 +2,8 @@
 
 Two independent concerns live here:
 
-* Phase B (data preparation): `html_to_text`, `exact_hash`, `normalized_body_hash`.
-* Phase C (model input): `clean_tokens` / `clean_chars`, the stateless per-document
+* Data preparation: `html_to_text`, `exact_hash`, `normalized_body_hash`.
+* Model input: `clean_tokens` / `clean_chars`, the stateless per-document
   cleaning used by `spam_svm.features.TextCleaner` -- residual-HTML stripping,
   canonical placeholders (<URL>, <EMAIL>, <NUM>), tokenisation, optional stop-word
   removal (scikit-learn's built-in English list; no NLTK data download) and optional

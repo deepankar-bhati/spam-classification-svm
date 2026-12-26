@@ -10,6 +10,7 @@ from conftest import requires_processed
 from spam_svm import data_loader as dl
 from spam_svm.config import path
 from spam_svm.data_loader import EmailRecord, deduplicate, drop_empty, ids_sha256, stratified_split
+from spam_svm.near_duplicates import max_similarity
 
 PRIORITY = ["hard_ham", "spam", "spam_2", "easy_ham", "easy_ham_2"]
 
@@ -109,3 +110,9 @@ def test_load_split_refuses_a_tampered_manifest(tmp_path, monkeypatch):
     monkeypatch.setattr(dl, "path", lambda k: fake if k == "manifest" else real_path(k))
     with pytest.raises(RuntimeError, match="hash mismatch"):
         dl.load_split("test")
+
+
+def test_max_similarity_flags_a_reworded_copy_only():
+    train = ["buy cheap printer ink today and save 50 percent on every order", "agenda for the project meeting on monday"]
+    sims = max_similarity(train, ["buy cheap printer ink today and save 70 percent on every order", "lunch at noon tomorrow?"])
+    assert sims[0] > 0.95 and sims[1] < 0.5

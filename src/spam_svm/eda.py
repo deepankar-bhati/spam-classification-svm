@@ -1,4 +1,4 @@
-"""Phase C: split-safe exploratory analysis of the TRAINING split only (n = 4,552).
+"""Split-safe exploratory analysis of the TRAINING split only (n = 4,552).
 
 Reads `load_split("train")` and the raw files of training emails (for MIME structure).
 It never opens a test email. Writes `reports/metrics.json["eda_train"]` and the

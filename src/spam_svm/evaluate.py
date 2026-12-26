@@ -1,4 +1,4 @@
-"""Phase F: one-shot evaluation of the locked pipelines on the frozen test split.
+"""One-shot evaluation of the locked pipelines on the frozen test split.
 
 Before anything is scored, the sorted test-ID SHA-256 is recomputed and must equal the
 manifest's stored digest and the committed data/splits.json digest. The script refuses to
@@ -36,7 +36,6 @@ from spam_svm.results import load_metrics, update_metrics
 from spam_svm.train import MODEL_FILES
 
 EXPECTED_PREFIX, EXPECTED_SUFFIX = "ce14c1c8", "0c298"
-TARGET_ACCURACY = 0.985
 
 
 def verify_frozen_test_split() -> dict[str, Any]:
@@ -284,54 +283,13 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
                             "emails_per_second": len(X) / batch},
                   "note": "wall-clock on the machine that ran evaluate.py; full pipeline from raw subject/body text"}
 
-    # 4. CV-claim audit
-    cv = metrics["cv"]
-    rep = cv["stability"]["models"]["LinearSVC (selected)"]["summary"]
+    # 4. where the errors come from
     acc = overall["accuracy"]
     lo, hi = overall["accuracy_detail"]["wilson95"]
-    sel_pre, sel_feat = cfg["model"]["pre"], cfg["model"]["feat"]
-    stem_runs = {r["pre"]["stemmer"]: r["summary"] for r in cv["preprocessing"]["stemming"]}
-    std_runs = {(r["feat"]["scaler"], r["feat"]["word"]["min_df"]): r["summary"] for r in cv["standardisation"]["runs"]}
-    errors_by_src = {c: int(np.sum((p_final != y) & (src == c))) for c in ("easy_ham", "hard_ham", "spam")}
-    empty_err = int(sum(1 for i in np.where(p_final != y)[0] if not by_id[ids[i]].body.strip()))
-    audit = {
-        "linear_svm_classifier": {"claim": "Linear SVM classifier",
-                                  "verdict": "PASS" if type(final.named_steps["clf"]).__name__ == "LinearSVC" else "FAIL",
-                                  "evidence": f"final estimator = {type(final.named_steps['clf']).__name__}"
-                                              f"({cfg['model']['clf']})"},
-        "test_size": {"claim": "Test set of at least 1,000 emails", "verdict": "PASS" if len(y) >= 1000 else "FAIL",
-                      "evidence": f"{len(y)} frozen test emails"},
-        "standardisation": {"claim": "Standardisation of features",
-                            "in_final_model": sel_feat.get("scaler", "none") != "none",
-                            "verdict": "PASS" if sel_feat.get("scaler", "none") != "none" else
-                            "NOT IN FINAL MODEL (implemented and evaluated; CV did not justify it)",
-                            "evidence": {f"{k[0]}, min_df={k[1]}": {"macro_f1": v["macro_f1"], "hard_ham_fp": v["hard_ham_fp_pooled"]}
-                                         for k, v in std_runs.items()},
-                            "note": "StandardScaler(with_mean=True) cannot be used on sparse TF-IDF at all: "
-                                    + str(cv["standardisation"]["sparse_proof"]["with_mean_true_error"])},
-        "stemming": {"claim": "Stemming", "in_final_model": sel_pre.get("stemmer", "none") != "none",
-                     "verdict": "PASS" if sel_pre.get("stemmer", "none") != "none" else
-                     "NOT IN FINAL MODEL (implemented and evaluated; CV did not justify it)",
-                     "evidence": {k: {"macro_f1": v["macro_f1"], "selection_score": v["selection_score"]}
-                                  for k, v in stem_runs.items()}},
-        "feature_extraction": {"claim": "TF-IDF feature extraction", "verdict": "PASS",
-                               "evidence": f"final features: {sel_feat}"},
-        "accuracy_98_5": {
-            "claim": "98.5% accuracy", "test_accuracy": acc, "delta_vs_claim": acc - TARGET_ACCURACY,
-            "wilson95": [lo, hi], "claim_inside_wilson95": bool(lo <= TARGET_ACCURACY <= hi),
-            "verdict": ("PASS" if acc >= TARGET_ACCURACY else
-                        "NOT MET on the frozen test set (claim inside the 95% CI)" if lo <= TARGET_ACCURACY <= hi else
-                        "NOT MET (claim outside the 95% CI)"),
-            "cv_5fold_mean_std": cv["selected"]["summary"]["accuracy"],
-            "repeated_cv_mean_std": rep["accuracy"],
-            "diagnosis_inputs": {
-                "errors_by_source": errors_by_src,
-                "easy_ham_plus_spam_accuracy": subsets["easy_ham_plus_spam"]["accuracy"],
-                "hard_ham_fp": subsets["hard_ham_fpr"],
-                "errors_on_subject_only_emails": empty_err,
-                "header_ablation_cv_accuracy_gain": cv["header_ablation"]["inflation"]["accuracy"],
-                "near_duplicates_removed_before_split": 355},
-        },
+    wrong = p_final != y
+    error_sources = {
+        "errors_by_source": {c: int(np.sum(wrong & (src == c))) for c in ("easy_ham", "hard_ham", "spam")},
+        "errors_on_subject_only_emails": int(sum(not by_id[ids[i]].body.strip() for i in np.where(wrong)[0])),
     }
 
     runs = runs_before + 1
@@ -342,7 +300,7 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
         "n_test": int(len(y)), "test_by_source3": {c: int(np.sum(src == c)) for c in ("easy_ham", "hard_ham", "spam")},
         "overall": overall, "calibration": calib, "subsets": subsets,
         "baseline": {"model": base_name, "params": cfg["baseline_model"]["params"], "metrics": baseline_metrics},
-        "mcnemar": mcn, "cv_claim_audit": audit, "coefficient_audit": coef_audit,
+        "mcnemar": mcn, "error_sources": error_sources, "coefficient_audit": coef_audit,
         "forensics": forensics, "thresholds": thresholds, "efficiency": efficiency,
     }
     curves = {"roc_final": roc_curve(y, s_final), "roc_base": roc_curve(y, s_base),

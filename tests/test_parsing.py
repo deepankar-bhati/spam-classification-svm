@@ -1,4 +1,4 @@
-"""Parser robustness and the four Phase B parser fixes (synthetic e-mails only)."""
+"""Parser robustness and four parser fixes (synthetic e-mails only)."""
 
 from __future__ import annotations
 
