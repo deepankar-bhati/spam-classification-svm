@@ -10,7 +10,7 @@ import pytest
 
 from conftest import requires_metrics
 from spam_svm.config import PROJECT_ROOT, path
-from spam_svm.report_tags import check, count
+from spam_svm.report_tags import check, count, render
 from spam_svm.results import load_metrics
 
 DOCS = ("README.md", "reports/technical_report.md")
@@ -28,6 +28,29 @@ def test_reported_numbers_match_metrics_json(doc):
         pytest.skip("frozen test evaluation not run yet")
     assert count(text) >= 8, f"{doc} should cite its headline numbers through metrics tags"
     assert check(text, metrics) == []
+
+
+@pytest.mark.parametrize("doc", DOCS)
+def test_documents_display_correctly_on_github(doc):
+    text = (PROJECT_ROOT / doc).read_text(encoding="utf-8")
+    assert not re.findall(r"^[ >]*<!--m:.*", text, flags=re.MULTILINE), "a line that starts with a tag splits its sentence"
+    assert not re.findall(r"\\[{},;:!]", text), "Markdown removes this backslash, which changes the formula"
+
+
+def test_render_rounds_and_formats():
+    assert render(324.95, "int") == "325" and render(1139, "int") == "1,139"
+    assert render(0.98244, "pct2") == "98.24%" and render(0.0035, "pts2") == "0.35"
+    assert render("word:url <URL>", "str") == "word:url &lt;URL&gt;"
+
+
+@requires_metrics
+def test_rbf_gamma_check_repeats_the_kernel_test_setup():
+    m = load_metrics()
+    if "rbf_gamma" not in m or "cv" not in m:
+        pytest.skip("kernel checks not run yet")
+    published = m["cv"]["kernel_test"]["models"]["LinearSVC (liblinear)"]
+    assert m["rbf_gamma"]["linear"]["accuracy"] == pytest.approx(published["accuracy"])
+    assert m["rbf_gamma"]["linear"]["macro_f1"] == pytest.approx(published["macro_f1"])
 
 
 @requires_metrics

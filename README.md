@@ -5,7 +5,7 @@ A linear SVM e-mail spam classifier trained on the
 The model is chosen by cross-validation on the training split only, then scored once on a
 frozen, hash-verified test split.
 
-Every number in this file is read from [`reports/metrics.json`](reports/metrics.json)
+The results in this file are read from [`reports/metrics.json`](reports/metrics.json)
 (the single source of truth) and checked by `tests/test_reports.py`. The method, ablations
 and error analysis are in the [technical report](reports/technical_report.md).
 
@@ -29,21 +29,23 @@ and error analysis are in the [technical report](reports/technical_report.md).
 accuracy <!--m:cv.selected.summary.accuracy.mean:pct2-->98.81%<!--/m--> ± <!--m:cv.selected.summary.accuracy.std:pct2-->0.09%<!--/m-->.
 Repeated 5×3 CV with new fold seeds gives <!--m:cv.stability.models.LinearSVC (selected).summary.accuracy.mean:pct2-->98.70%<!--/m--> ± <!--m:cv.stability.models.LinearSVC (selected).summary.accuracy.std:pct2-->0.26%<!--/m-->.
 
-**Against the strongest baseline**, `SGDClassifier(hinge)` (test accuracy
-<!--m:test.baseline.metrics.accuracy:pct2-->98.33%<!--/m-->): an exact McNemar test finds no
-difference. The two models disagree on only 5 emails: the SVM alone is right on
-<!--m:test.mcnemar.b_a_correct_b_wrong:int-->2<!--/m-->, the baseline alone on
-<!--m:test.mcnemar.c_a_wrong_b_correct:int-->3<!--/m-->, p = <!--m:test.mcnemar.p_value_exact:pval-->1<!--/m-->.
-Both are linear hinge-loss models on the same features, so this is expected.
+**Against the strongest baseline**, `SGDClassifier(hinge)` (test
+accuracy <!--m:test.baseline.metrics.accuracy:pct2-->98.33%<!--/m-->): an exact McNemar test finds no
+evidence of a difference. The two models disagree on only 5 emails: the SVM alone is right
+on <!--m:test.mcnemar.b_a_correct_b_wrong:int-->2<!--/m-->, the baseline alone
+on <!--m:test.mcnemar.c_a_wrong_b_correct:int-->3<!--/m-->, p = <!--m:test.mcnemar.p_value_exact:pval-->1<!--/m-->.
+Both are linear max-margin classifiers on the same features (squared hinge and hinge loss), so
+this is expected.
 
 ### Where the errors come from
 
 Most false positives come from the **hard_ham** subset: <!--m:test.subsets.hard_ham_fpr.k:int-->8<!--/m--> of
 the <!--m:test.overall.confusion.fp:int-->9<!--/m--> false positives are hard_ham. These are
-legitimate commercial newsletters that read like spam. With 48 test emails, the hard_ham rate
-is also very uncertain (CI above). Two design choices affect the score:
+legitimate messages, mostly newsletters and commercial mailings, that read like spam. With 48
+test emails, the hard_ham rate is also very uncertain (CI above). Two design choices affect the
+score:
 - **No routing headers.** The benchmark strips them on purpose. Adding just From / Reply-To /
-  Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pct2-->0.35%<!--/m-->.
+  Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pts2-->0.35<!--/m--> points.
 - **Deduplication.** 355 near-duplicates were removed before the split. Lightly reworded copies
   can still remain: <!--m:near_duplicates.n_test_near_copies:int-->65<!--/m--> test emails closely match a training email
   (TF-IDF cosine ≥ 0.95). Accuracy without them is <!--m:near_duplicates.accuracy_without_near_copies:pct2-->98.14%<!--/m-->.
@@ -59,16 +61,18 @@ is also very uncertain (CI above). Two design choices affect the score:
 | Classifier | `LinearSVC(loss="squared_hinge", C=0.1)`, 0 convergence warnings |
 | Speed | Fit <!--m:test.efficiency.fit_seconds_full_training:f2-->8.57<!--/m--> s on 4,552 emails; <!--m:test.efficiency.single_email_latency_ms.median:f2-->2.38<!--/m--> ms per single email; <!--m:test.efficiency.batch.emails_per_second:int-->1,360<!--/m--> emails/s in batch |
 
-Every choice above was made by the selection rule in [`configs/config.yaml`](configs/config.yaml).
-That rule was committed before any experiment ran: maximise CV macro-F1 mean − std, an option
-must gain at least 0.001 to replace a simpler one, and there are guardrails on hard_ham false
-positives and PR-AUC.
+Stemming, stop words, placeholders, the n-gram range, `min_df`, `sublinear_tf`, the scaler, the
+loss and C were chosen by the selection rule in [`configs/config.yaml`](configs/config.yaml). The
+parser, HTML stripping, lowercasing and L2 norm were fixed in advance. The rule was committed
+before any experiment ran: maximise CV macro-F1 mean − std, an option must gain at least 0.001 to
+replace a simpler one, and there are guardrails on hard_ham false positives and PR-AUC.
 
 ## Setup
 
-Exact versions (Python 3.13.7, scikit-learn 1.10.0) are pinned in
-[`requirements.txt`](requirements.txt). Use Python 3.13.7 to reproduce the results exactly: other
-versions can parse some malformed emails slightly differently.
+Python 3.12 or newer is needed. Exact package versions (scikit-learn 1.10.0) are pinned in
+[`requirements.txt`](requirements.txt). The results were produced with Python 3.13.7 on Windows.
+Python 3.12.3, 3.13.7, 3.13.18 and 3.14.6 on Linux give the same parsed text and the same test
+scores.
 
 ```powershell
 # Windows (PowerShell)
@@ -95,18 +99,24 @@ PowerShell and POSIX shells.
 
 ```bash
 spam-svm-download          # fetch + verify the 5 corpus archives      -> data/raw/
-spam-svm-prepare           # parse, dedup, frozen split               -> data/processed/, data/splits.json
+spam-svm-prepare           # parse, dedup, frozen split                -> data/processed/, data/splits.json
 spam-svm-eda               # training-split EDA                        -> reports/metrics.json, figures
 spam-svm-experiments       # CV study + model selection (~75 min)      -> reports/metrics.json["cv"]
 spam-svm-train             # fit locked pipelines                      -> models/*.joblib
-spam-svm-evaluate          # ONE-SHOT frozen test evaluation           -> reports/metrics.json["test"]
+spam-svm-evaluate --verify # score the test set again, compare with the published run, write nothing
 python -m spam_svm.near_duplicates   # near-copies between train and test
+python -m spam_svm.rbf_gamma         # RBF kernel with gamma tuned (training data only, ~2 min)
 pytest -v                  # unit, leakage, CLI and report-consistency tests
 python -m nbconvert --execute --to notebook --inplace notebooks/01_eda_and_error_analysis.ipynb
 ```
 
-- `spam-svm-evaluate` refuses to run a second time. `--force` overrides that, and the
+- **Quick check.** Download, prepare, train and `--verify` reproduce the test result in a few
+  minutes. The CV study is not needed for that.
+- `spam-svm-evaluate` without `--verify` is the one-shot evaluation. Its run is already in
+  `metrics.json`, so it refuses to run a second time. `--force` overrides that, and the
   re-evaluation counter is recorded.
+- The CV study also stores timings. After re-running it, refresh the numbers in the documents
+  with `python -m spam_svm.report_tags README.md reports/technical_report.md`.
 - `spam-svm-train` refuses to train if `config.yaml` differs from the CV selection.
 - The test-ID SHA-256 (`ce14c1c8…0c298`) is re-verified before any test email is scored.
 
@@ -151,6 +161,7 @@ src/spam_svm/
   train.py                   fit + save locked pipelines
   evaluate.py                one-shot test evaluation and error analysis
   near_duplicates.py         near-copies left between train and test
+  rbf_gamma.py               RBF kernel with gamma tuned
   predict.py                 CLI
   audit.py, report_tags.py   provenance flags, name redaction, doc/metrics consistency
 reports/metrics.json         every reported number
@@ -170,8 +181,8 @@ tests/                       pytest suite
 - **The corpus is from 2002–2005.** The vocabulary, spam tactics and mailing lists are of that
   era, and performance on modern mail is unknown.
 - **Corpus artifacts remain.** Some ham signal comes from how the ham was collected
-  (mailing-list tags, a news-feed template, reply markers). These features carry
-  <!--m:test.coefficient_audit.a_priori_plus_post_hoc.decision_signal_share_mean_per_email:pct1-->10.6%<!--/m-->
+  (mailing-list tags, a news-feed template, reply markers). These features
+  carry <!--m:test.coefficient_audit.a_priori_plus_post_hoc.decision_signal_share_mean_per_email:pct1-->10.6%<!--/m-->
   of the decision signal on an average test email. See the coefficient audit in the report.
 - **Headers excluded.** The routing headers are excluded deliberately, so the score reflects
   message text only.

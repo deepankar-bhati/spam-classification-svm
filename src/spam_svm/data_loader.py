@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import re
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from email import policy
@@ -51,8 +52,27 @@ class EmailRecord:
 
 # ----------------------------------------------------------------------------- parsing helpers
 
+_BASE64_PADDING = re.compile(r"=+")
+
+
+def _cut_text_after_base64(part: Message, issues: list[str]) -> None:
+    """Drop plain text that follows a base64 body, such as a footer added by a mailing list.
+
+    The "=" padding closes the encoded data. Older Python releases stop decoding there; newer
+    ones go on and turn the footer into unreadable characters.
+    """
+    if _safe_header(part, "Content-Transfer-Encoding", issues).strip().lower() != "base64":
+        return
+    encoded = part.get_payload()
+    padding = _BASE64_PADDING.search(encoded) if isinstance(encoded, str) else None
+    if padding and encoded[padding.end():].strip():
+        part.set_payload(encoded[:padding.end()])
+        issues.append("text_after_base64")
+
+
 def _decode_payload(part: Message, issues: list[str]) -> str:
     """Decode one leaf part's text, falling back through charset errors."""
+    _cut_text_after_base64(part, issues)
     try:
         return part.get_content()
     except (LookupError, UnicodeError, AssertionError, KeyError, ValueError) as exc:

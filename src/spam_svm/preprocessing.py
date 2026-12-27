@@ -29,6 +29,9 @@ _NON_LETTER = re.compile(r"[^a-z]+")
 class _VisibleText(HTMLParser):
     """Collect text a reader would see; skip <script>, <style>, <head> content."""
 
+    # Newer Python releases also read <iframe> and similar elements as raw text, so markup inside
+    # them would count as visible text. Fixing the list keeps the parse the same on every version.
+    CDATA_CONTENT_ELEMENTS = ("script", "style")
     _HIDDEN = {"script", "style", "head", "title", "noscript"}
     _BLOCK = {"br", "p", "div", "tr", "li", "td", "h1", "h2", "h3", "h4", "h5", "h6", "table"}
 

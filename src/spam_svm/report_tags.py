@@ -6,8 +6,12 @@ A reported number is written as
 
 i.e. a dotted path into metrics.json and a format. `fill` rewrites the text between
 the tags from metrics.json; `check` (used by tests/test_reports.py) fails if any tagged
-value is stale. Formats: pct1, pct2 (x100 with %), f2, f3, f4, int (thousands
-separator), pval (3 significant digits), sci (e.g. 1.2e-05), str.
+value is stale. Formats: pct1, pct2 (x100 with %), pts2 (x100 without %, for a difference in
+percentage points), f2, f3, f4, int (rounded, thousands separator), pval (3 significant
+digits), sci (e.g. 1.2e-05), str.
+
+Never start a line with a tag. Markdown reads a line that begins with an HTML comment as raw
+HTML, which ends the paragraph there and splits the sentence on GitHub.
 
 Usage:  python -m spam_svm.report_tags README.md reports/technical_report.md [--check]
 """
@@ -15,6 +19,7 @@ Usage:  python -m spam_svm.report_tags README.md reports/technical_report.md [--
 from __future__ import annotations
 
 import argparse
+import html
 import re
 import sys
 from pathlib import Path
@@ -31,16 +36,18 @@ def render(value: Any, fmt: str) -> str:
         return f"{value * 100:.1f}%"
     if fmt == "pct2":
         return f"{value * 100:.2f}%"
+    if fmt == "pts2":
+        return f"{value * 100:.2f}"
     if fmt in ("f2", "f3", "f4"):
         return f"{value:.{fmt[1]}f}"
     if fmt == "int":
-        return f"{int(value):,}"
+        return f"{round(value):,}"
     if fmt == "pval":
         return f"{value:.3g}"
     if fmt == "sci":
         return f"{value:.1e}"
     if fmt == "str":
-        return str(value)
+        return html.escape(str(value), quote=False)  # a bare <URL> would vanish as an HTML tag
     raise ValueError(f"unknown format {fmt!r}")
 
 

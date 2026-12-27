@@ -203,21 +203,25 @@ def stopword_cue_analysis(st: Study, pre: dict, feat: dict, C: float) -> dict[st
             "note": "single fit on the full training split (no test data), stop words kept, selected C"}
 
 
-def kernel_test(st: Study, pre: dict, feat: dict, C: float) -> dict[str, Any]:
-    n_sub = st.cvcfg["kernel_subsample"]
+def kernel_subsample(st: Study, pre: dict):
+    """The fixed stratified training subsample of the kernel tests: cleaned text, labels, sources, folds."""
     idx = np.arange(len(st.y))
-    sub, _ = train_test_split(idx, train_size=n_sub, stratify=st.src, random_state=st.seed)
+    sub, _ = train_test_split(idx, train_size=st.cvcfg["kernel_subsample"], stratify=st.src, random_state=st.seed)
     sub = np.sort(sub)
     clean = st.cleaned(pre).iloc[sub].reset_index(drop=True)
     y, src = st.y[sub], st.src[sub]
-    folds = make_folds(src, st.cvcfg["n_splits"], st.seed)
+    return clean, y, src, make_folds(src, st.cvcfg["n_splits"], st.seed)
+
+
+def kernel_test(st: Study, pre: dict, feat: dict, C: float) -> dict[str, Any]:
+    clean, y, src, folds = kernel_subsample(st, pre)
     heads = {"LinearSVC (liblinear)": st.svc(C)}
     for c in (0.1, 1.0, 10.0, 100.0):
         heads[f"SVC linear C={c:g}"] = SVC(kernel="linear", C=c)
         heads[f"SVC rbf C={c:g}"] = SVC(kernel="rbf", C=c, gamma="scale")
     t0 = perf_counter()
     res = run_cv(clean, y, src, folds, feat, heads, st.n_jobs)
-    out = {"subsample_n": int(n_sub), "subsample_by_source3": {s: int(np.sum(src == s)) for s in np.unique(src)},
+    out = {"subsample_n": len(y), "subsample_by_source3": {s: int(np.sum(src == s)) for s in np.unique(src)},
            "linear_svc_C": C, "wall_seconds": perf_counter() - t0, "models": {}}
     for name, r in res["heads"].items():
         s = r["summary"]
@@ -466,8 +470,9 @@ def run(smoke_dir=None) -> dict[str, Any]:
                      "hard_ham_fp_pooled": "k of the 194 training hard_ham emails predicted spam across the 5 "
                                            "validation folds (each email validated once)",
                      "optimism_note": "hyper-parameters are chosen on the same CV folds that report them, so CV "
-                                      "means are mildly optimistic; repeated CV with new fold seeds and the "
-                                      "one-shot test evaluation are the unbiased checks"},
+                                      "means are mildly optimistic; repeated CV with new fold seeds shows the "
+                                      "dependence on one set of folds, and only the one-shot test evaluation is "
+                                      "free of this optimism"},
         "standardisation": {"sparse_proof": proof, "runs": [strip(r) for r in std_runs]},
         "header_ablation": {"runs": [strip(r) for r in hdr_runs],
                             "inflation": {k: hdr_runs[1]["summary"][k]["mean"] - hdr_runs[0]["summary"][k]["mean"]

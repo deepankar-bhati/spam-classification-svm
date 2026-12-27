@@ -8,7 +8,10 @@ from training out-of-fold scores, and the model files are loaded as saved by tra
 
 Writes reports/metrics.json["test"] and the test-set figures.
 
-Usage:  python -m spam_svm.evaluate [--force]
+--verify is for reproducing the project: it scores the test split with the saved models, compares
+the result with the published run, and writes nothing.
+
+Usage:  python -m spam_svm.evaluate [--verify | --force]
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from time import perf_counter
 from typing import Any
@@ -131,6 +135,7 @@ def run(force: bool = False, dry_run_dir=None) -> dict[str, Any]:
     runs_before = int(previous.get("evaluation_runs", 0))
     if previous and not force and dry_run_dir is None:
         raise SystemExit("The frozen test set has already been evaluated (reports/metrics.json['test']). "
+                         "Use --verify to compare the saved models with that run. "
                          "Re-running requires --force and is recorded.")
 
     verification = verify_frozen_test_split()          # BEFORE any test email is loaded or scored
@@ -344,6 +349,33 @@ def build_forensics(ids, y, src, pred, scores, by_id) -> dict[str, Any]:
                 "URL is stored; buckets come from rule-based structural features on unstemmed tokens "
                 "(failure_bucket); n_tokens counts unstemmed cleaned tokens of subject + body.",
     }
+
+
+def verify_published() -> bool:
+    """Score the test split with the saved models and compare with the published run. Writes nothing."""
+    t = load_metrics().get("test")
+    if not t:
+        raise SystemExit("no published test evaluation to compare with")
+    print(f"Frozen test split verified: {verify_frozen_test_split()['stored_in_manifest']}")
+    test = load_split("test")
+    X = records_to_frame(test)
+    ids, y, src = labels(test)
+    final, baseline = (joblib.load(path("models_dir") / MODEL_FILES[k]) for k in ("final", "baseline"))
+    pred = final.predict(X)
+    now = classification_metrics(y, pred, _scores(final, X), src)
+    rows = [(k, t["overall"][k], now[k]) for k in ("accuracy", "macro_f1", "spam_precision", "spam_recall",
+                                                   "roc_auc", "pr_auc", "easy_ham_fp", "hard_ham_fp")]
+    rows.append(("baseline accuracy", t["baseline"]["metrics"]["accuracy"], float(np.mean(baseline.predict(X) == y))))
+    print(f"{'':<22}{'published':>12}{'now':>12}")
+    for name, published, value in rows:
+        print(f"{name:<22}{published:>12.6g}{value:>12.6g}")
+
+    stored = {f["id"] for k in ("all_false_positives", "all_false_negatives") for f in t["forensics"][k]}
+    errors = {str(i) for i in ids[pred != y]}
+    print(f"misclassified e-mails: {len(stored)} published, {len(errors)} now, {len(stored & errors)} in both")
+    same = errors == stored and all(abs(value - published) < 1e-6 for _, published, value in rows)
+    print("Same as the published run." if same else "NOT the same as the published run.")
+    return same
 
 
 def refresh_descriptive(reason: str) -> dict[str, Any]:
@@ -587,12 +619,16 @@ def main() -> None:
     from pathlib import Path
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--force", action="store_true", help="re-evaluate (the run counter in metrics.json increments)")
+    ap.add_argument("--verify", action="store_true",
+                    help="compare the saved models with the published test run; writes nothing")
     ap.add_argument("--dry-run", type=Path, default=None,
                     help="code-path check on a TRAINING sample; writes only into this directory")
     ap.add_argument("--refresh-descriptive", metavar="REASON", default=None,
                     help="recompute only forensics buckets / calibration bin counts / figures, after verifying "
                          "the saved models reproduce the stored test results exactly; REASON is logged")
     args = ap.parse_args()
+    if args.verify:
+        sys.exit(0 if verify_published() else 1)
     if args.refresh_descriptive:
         refresh_descriptive(args.refresh_descriptive)
         return

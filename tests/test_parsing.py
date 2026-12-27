@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+
 from conftest import make_email
 from spam_svm.data_loader import choose_body, parse_email_bytes
 from spam_svm.preprocessing import html_to_text, normalized_body_hash
@@ -152,3 +154,19 @@ def test_malformed_bytes_never_raise():
     for raw in (b"", b"\xff\xfe\x00garbage", b"Subject: \xff\r\n\r\n\xff\xfe", b"no headers at all"):
         p = parse_email_bytes(raw)
         assert isinstance(p.body, str) and isinstance(p.subject, str)
+
+
+# --------------------------------------------------------------- same parse on every Python version
+
+def test_script_inside_iframe_is_not_visible_text():
+    html = ("<body><iframe src='http://x.example.com'><script src='http://x.example.com/a.js'>\n</script></iframe>"
+            "<p>Hello</p></body>")
+    assert html_to_text(html) == "Hello"
+
+
+def test_text_after_a_base64_body_is_dropped():
+    body = base64.b64encode(b"Meet at noon.").decode() + "\r\n\r\nList footer that is not encoded\r\n"
+    p = parse_email_bytes(make_email({"Subject": "b64", "Content-Type": "text/plain; charset=us-ascii",
+                                      "Content-Transfer-Encoding": "base64"}, body))
+    assert p.body == "Meet at noon."
+    assert "text_after_base64" in p.issues

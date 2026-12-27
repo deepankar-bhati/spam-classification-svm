@@ -1281,7 +1281,7 @@
         100.0
       ],
       "hard_ham_fp_pooled": "k of the 194 training hard_ham emails predicted spam across the 5 validation folds (each email validated once)",
-      "optimism_note": "hyper-parameters are chosen on the same CV folds that report them, so CV means are mildly optimistic; repeated CV with new fold seeds and the one-shot test evaluation are the unbiased checks"
+      "optimism_note": "hyper-parameters are chosen on the same CV folds that report them, so CV means are mildly optimistic; repeated CV with new fold seeds shows the dependence on one set of folds, and only the one-shot test evaluation is free of this optimism"
     },
     "standardisation": {
       "sparse_proof": {
@@ -33277,5 +33277,404 @@
     "n_test_near_copies_spam": 52,
     "n_test_remaining": 1074,
     "accuracy_without_near_copies": 0.9813780260707635
+  },
+  "rbf_gamma": {
+    "subsample_n": 2000,
+    "linear": {
+      "accuracy": {
+        "mean": 0.977,
+        "std": 0.005419870847169707
+      },
+      "macro_f1": {
+        "mean": 0.9713192326710518,
+        "std": 0.006724513736630289
+      },
+      "selection_score": 0.9645947189344215,
+      "hard_ham_fp_pooled": {
+        "k": 13,
+        "n": 85,
+        "rate": 0.15294117647058825
+      }
+    },
+    "runs": [
+      {
+        "gamma": 0.0001,
+        "C": 1.0,
+        "accuracy": {
+          "mean": 0.7190000000000001,
+          "std": 0.001369306393762886
+        },
+        "macro_f1": {
+          "mean": 0.41826613858704853,
+          "std": 0.000463527434332948
+        },
+        "selection_score": 0.4178026111527156,
+        "hard_ham_fp_pooled": {
+          "k": 0,
+          "n": 85,
+          "rate": 0.0
+        }
+      },
+      {
+        "gamma": 0.0001,
+        "C": 10.0,
+        "accuracy": {
+          "mean": 0.925,
+          "std": 0.015000000000000008
+        },
+        "macro_f1": {
+          "mean": 0.8988040398119892,
+          "std": 0.021675891777615912
+        },
+        "selection_score": 0.8771281480343733,
+        "hard_ham_fp_pooled": {
+          "k": 6,
+          "n": 85,
+          "rate": 0.07058823529411765
+        }
+      },
+      {
+        "gamma": 0.0001,
+        "C": 100.0,
+        "accuracy": {
+          "mean": 0.9715000000000001,
+          "std": 0.008403868156985793
+        },
+        "macro_f1": {
+          "mean": 0.9641750504218866,
+          "std": 0.010602153979582519
+        },
+        "selection_score": 0.953572896442304,
+        "hard_ham_fp_pooled": {
+          "k": 14,
+          "n": 85,
+          "rate": 0.16470588235294117
+        }
+      },
+      {
+        "gamma": 0.0001,
+        "C": 1000.0,
+        "accuracy": {
+          "mean": 0.9744999999999999,
+          "std": 0.009082951062292488
+        },
+        "macro_f1": {
+          "mean": 0.9681205549235354,
+          "std": 0.011448041619889916
+        },
+        "selection_score": 0.9566725133036456,
+        "hard_ham_fp_pooled": {
+          "k": 12,
+          "n": 85,
+          "rate": 0.1411764705882353
+        }
+      },
+      {
+        "gamma": 0.0003,
+        "C": 1.0,
+        "accuracy": {
+          "mean": 0.724,
+          "std": 0.004541475531146217
+        },
+        "macro_f1": {
+          "mean": 0.43683578720402283,
+          "std": 0.014706385723738186
+        },
+        "selection_score": 0.42212940148028466,
+        "hard_ham_fp_pooled": {
+          "k": 0,
+          "n": 85,
+          "rate": 0.0
+        }
+      },
+      {
+        "gamma": 0.0003,
+        "C": 10.0,
+        "accuracy": {
+          "mean": 0.9560000000000001,
+          "std": 0.010093314619093187
+        },
+        "macro_f1": {
+          "mean": 0.9435224633144627,
+          "std": 0.013250043814244319
+        },
+        "selection_score": 0.9302724195002183,
+        "hard_ham_fp_pooled": {
+          "k": 13,
+          "n": 85,
+          "rate": 0.15294117647058825
+        }
+      },
+      {
+        "gamma": 0.0003,
+        "C": 100.0,
+        "accuracy": {
+          "mean": 0.975,
+          "std": 0.007705517503711236
+        },
+        "macro_f1": {
+          "mean": 0.9686615366711342,
+          "std": 0.009717017185516683
+        },
+        "selection_score": 0.9589445194856175,
+        "hard_ham_fp_pooled": {
+          "k": 12,
+          "n": 85,
+          "rate": 0.1411764705882353
+        }
+      },
+      {
+        "gamma": 0.0003,
+        "C": 1000.0,
+        "accuracy": {
+          "mean": 0.968,
+          "std": 0.006937218462755798
+        },
+        "macro_f1": {
+          "mean": 0.9598420920735442,
+          "std": 0.00863007159360622
+        },
+        "selection_score": 0.951212020479938,
+        "hard_ham_fp_pooled": {
+          "k": 12,
+          "n": 85,
+          "rate": 0.1411764705882353
+        }
+      },
+      {
+        "gamma": 0.001,
+        "C": 1.0,
+        "accuracy": {
+          "mean": 0.9105000000000001,
+          "std": 0.014726676475023162
+        },
+        "macro_f1": {
+          "mean": 0.8763490891808203,
+          "std": 0.02257016339366224
+        },
+        "selection_score": 0.8537789257871581,
+        "hard_ham_fp_pooled": {
+          "k": 2,
+          "n": 85,
+          "rate": 0.023529411764705882
+        }
+      },
+      {
+        "gamma": 0.001,
+        "C": 10.0,
+        "accuracy": {
+          "mean": 0.9700000000000001,
+          "std": 0.00935414346693484
+        },
+        "macro_f1": {
+          "mean": 0.9622255097324693,
+          "std": 0.011795043875433784
+        },
+        "selection_score": 0.9504304658570356,
+        "hard_ham_fp_pooled": {
+          "k": 14,
+          "n": 85,
+          "rate": 0.16470588235294117
+        }
+      },
+      {
+        "gamma": 0.001,
+        "C": 100.0,
+        "accuracy": {
+          "mean": 0.966,
+          "std": 0.009117291264405254
+        },
+        "macro_f1": {
+          "mean": 0.9569349319712461,
+          "std": 0.011786365758918168
+        },
+        "selection_score": 0.945148566212328,
+        "hard_ham_fp_pooled": {
+          "k": 12,
+          "n": 85,
+          "rate": 0.1411764705882353
+        }
+      },
+      {
+        "gamma": 0.001,
+        "C": 1000.0,
+        "accuracy": {
+          "mean": 0.9625,
+          "std": 0.007705517503711236
+        },
+        "macro_f1": {
+          "mean": 0.9523798717022283,
+          "std": 0.009960295410829389
+        },
+        "selection_score": 0.9424195762913988,
+        "hard_ham_fp_pooled": {
+          "k": 12,
+          "n": 85,
+          "rate": 0.1411764705882353
+        }
+      },
+      {
+        "gamma": 0.003,
+        "C": 1.0,
+        "accuracy": {
+          "mean": 0.9480000000000001,
+          "std": 0.007582875444051557
+        },
+        "macro_f1": {
+          "mean": 0.9324822650597179,
+          "std": 0.010081714861266858
+        },
+        "selection_score": 0.922400550198451,
+        "hard_ham_fp_pooled": {
+          "k": 11,
+          "n": 85,
+          "rate": 0.12941176470588237
+        }
+      },
+      {
+        "gamma": 0.003,
+        "C": 10.0,
+        "accuracy": {
+          "mean": 0.9605,
+          "std": 0.008909264840602756
+        },
+        "macro_f1": {
+          "mean": 0.9495121665553791,
+          "std": 0.011779484800230456
+        },
+        "selection_score": 0.9377326817551486,
+        "hard_ham_fp_pooled": {
+          "k": 10,
+          "n": 85,
+          "rate": 0.11764705882352941
+        }
+      },
+      {
+        "gamma": 0.003,
+        "C": 100.0,
+        "accuracy": {
+          "mean": 0.9535,
+          "std": 0.004183300132670382
+        },
+        "macro_f1": {
+          "mean": 0.9398590080147681,
+          "std": 0.0060486331155492476
+        },
+        "selection_score": 0.9338103748992188,
+        "hard_ham_fp_pooled": {
+          "k": 7,
+          "n": 85,
+          "rate": 0.08235294117647059
+        }
+      },
+      {
+        "gamma": 0.003,
+        "C": 1000.0,
+        "accuracy": {
+          "mean": 0.9535,
+          "std": 0.004183300132670382
+        },
+        "macro_f1": {
+          "mean": 0.9398590080147681,
+          "std": 0.0060486331155492476
+        },
+        "selection_score": 0.9338103748992188,
+        "hard_ham_fp_pooled": {
+          "k": 7,
+          "n": 85,
+          "rate": 0.08235294117647059
+        }
+      },
+      {
+        "gamma": 0.01,
+        "C": 1.0,
+        "accuracy": {
+          "mean": 0.9045,
+          "std": 0.010368220676663892
+        },
+        "macro_f1": {
+          "mean": 0.8664808199846803,
+          "std": 0.016676939516095883
+        },
+        "selection_score": 0.8498038804685845,
+        "hard_ham_fp_pooled": {
+          "k": 1,
+          "n": 85,
+          "rate": 0.011764705882352941
+        }
+      },
+      {
+        "gamma": 0.01,
+        "C": 10.0,
+        "accuracy": {
+          "mean": 0.9075,
+          "std": 0.008660254037844418
+        },
+        "macro_f1": {
+          "mean": 0.8713215018211684,
+          "std": 0.013713435342411318
+        },
+        "selection_score": 0.8576080664787571,
+        "hard_ham_fp_pooled": {
+          "k": 1,
+          "n": 85,
+          "rate": 0.011764705882352941
+        }
+      },
+      {
+        "gamma": 0.01,
+        "C": 100.0,
+        "accuracy": {
+          "mean": 0.9065,
+          "std": 0.008023403267940625
+        },
+        "macro_f1": {
+          "mean": 0.8699491297045265,
+          "std": 0.012763575640982107
+        },
+        "selection_score": 0.8571855540635445,
+        "hard_ham_fp_pooled": {
+          "k": 1,
+          "n": 85,
+          "rate": 0.011764705882352941
+        }
+      },
+      {
+        "gamma": 0.01,
+        "C": 1000.0,
+        "accuracy": {
+          "mean": 0.9065,
+          "std": 0.008023403267940625
+        },
+        "macro_f1": {
+          "mean": 0.8699491297045265,
+          "std": 0.012763575640982107
+        },
+        "selection_score": 0.8571855540635445,
+        "hard_ham_fp_pooled": {
+          "k": 1,
+          "n": 85,
+          "rate": 0.011764705882352941
+        }
+      }
+    ],
+    "best": {
+      "gamma": 0.0003,
+      "C": 100.0,
+      "accuracy": {
+        "mean": 0.975,
+        "std": 0.007705517503711236
+      },
+      "macro_f1": {
+        "mean": 0.9686615366711342,
+        "std": 0.009717017185516683
+      },
+      "selection_score": 0.9589445194856175,
+      "hard_ham_fp_pooled": {
+        "k": 12,
+        "n": 85,
+        "rate": 0.1411764705882353
+      }
+    }
   }
 }

@@ -49,3 +49,15 @@ Writing the unclosed-`<title>`/`<style>` test exposed a latent bug. Python 3.13'
 which hid the whole body. `html_to_text` now closes such tags before `<body>`. Re-parsing
 all 6,046 messages showed 0 changes to any stored body, subject or dedup hash: no corpus
 message has that pattern. The kept set and the test-ID hash are unchanged.
+
+**5. Same text on every Python version.** Two later changes in Python's standard library would
+alter 54 of the 5,691 stored bodies, so the loader handles both cases itself:
+- `html.parser` now reads the content of `<iframe>` and `<noframes>` as raw text (Python 3.13.10,
+  also backported to older versions). In 50 emails, 48 of them hard_ham, that would turn markup such
+  as `<script>` tags into visible text.
+- The base64 decoder no longer stops at the padding (Python 3.13.13). In 4 emails that would turn the
+  plain-text mailing-list footer after the encoded body into unreadable characters.
+
+The full corpus was parsed again on Python 3.12.3, 3.13.7, 3.13.18 and 3.14.6. Every subject and
+body matches the stored data, and the retrained model gives the same score to all 1,139 test
+emails.
