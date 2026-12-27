@@ -55,8 +55,9 @@ separable already, so an RBF kernel adds little and costs a great deal:
 - LIBLINEAR works directly on the sparse matrix, at a cost roughly linear in its non-zeros
   (Fan et al., 2008).
 
-Joachims (1998) reported that linear SVMs suit text categorisation for this reason: many
-relevant, sparse features. §5.5 tests it on this corpus.
+Joachims (1998) gives the same reasons for using SVMs on text: high-dimensional input, few
+irrelevant features, sparse vectors and classes that are mostly linearly separable. §5.5 tests
+the linear kernel against RBF on this corpus.
 
 **No `predict_proba`.** Neither hinge loss models a probability, so `LinearSVC` exposes only
 `decision_function`, a signed score proportional to the distance from the hyperplane. ROC-AUC
@@ -118,7 +119,8 @@ the 2005 removal of one misclassified message from spam_2 (details in `reports/d
 - **HTML.** <!--m:eda_train.properties_share.html_only.spam:pct1-->42.0%<!--/m--> of spam
   and <!--m:eda_train.properties_share.html_only.hard_ham:pct1-->50.0%<!--/m--> of hard_ham are
   HTML-only, against <!--m:eda_train.properties_share.html_only.easy_ham:pct1-->0.1%<!--/m--> of
-  easy_ham. HTML alone therefore separates easy_ham from spam, but not hard_ham from spam.
+  easy_ham. An HTML-only message is therefore almost never easy_ham, but the format does not
+  separate hard_ham from spam.
 - **Length.** hard_ham messages are long, with a median
   of <!--m:eda_train.lengths.cleaned_tokens.hard_ham.median:int-->782<!--/m--> cleaned tokens
   vs <!--m:eda_train.lengths.cleaned_tokens.spam.median:int-->180<!--/m--> for spam.
@@ -383,8 +385,8 @@ The model makes 20 errors on <!--m:test.n_test:int-->1,139<!--/m--> test emails:
    is <!--m:test.subsets.easy_ham_plus_spam.accuracy:pct2-->98.90%<!--/m-->. hard_ham is legitimate
    bulk mail (newsletters, vendor offers) that shares spam's vocabulary and HTML.
 2. **Missed spam.** <!--m:test.error_sources.errors_by_source.spam:int-->11<!--/m--> errors are spam classified as ham (§8 describes them).
-3. **Stripped headers.** The benchmark deliberately ignores the sender and routing headers that
-   real filters rely on. Three of them alone are worth
+3. **Excluded headers.** The benchmark deliberately ignores headers that real filters rely on,
+   such as sender and routing. Three headers alone (From, Reply-To and Content-Type) are worth
    +<!--m:cv.header_ablation.inflation.accuracy:pts2-->0.35<!--/m--> points of CV accuracy.
 4. **Empty-body spam.** This did *not* contribute: subject-only test emails
    caused <!--m:test.error_sources.errors_on_subject_only_emails:int-->0<!--/m-->
@@ -411,8 +413,8 @@ when hyper-parameters are chosen on the same folds (§5).
 mailing-list names, list footers, MIME/HTML residue, mail-client names, URL fragments and reply
 markers. Inspecting the training-fit weights (before testing) exposed two more artifact
 families, listed separately as `artifact_lexicon_posthoc`:
-- **A news-feed item template**, "URL: … Date: …". The strongest ham features (`url`,
-  `url <URL>`, `date`) come from it.
+- **A news-feed item template**, "URL: … Date: …". Three of the five strongest ham features
+  (`url`, `url <URL>` and `date`) come from it.
 - **ISO-timestamp letters** (`t`, `z`).
 
 Other notable features:
@@ -476,8 +478,9 @@ runs.
 
 - **Small hard_ham test set.** 48 emails give a hard_ham FPR CI of roughly 9–30%.
 - **Greedy search.** The protocol tunes one stage at a time, so interactions are only partly
-  explored. For example, `min_df = 5` without scaling scored well in §5.1 but was outside the
-  later tuning grid. StandardScaler's best C also sat at the grid edge for `min_df` 1 and 2.
+  explored. For example, `min_df = 5` scored higher than `min_df = 2` under all three scalings in
+  §5.1, but the later tuning grid only covered 1 to 3. StandardScaler's best C also sat at the
+  grid edge for `min_df` 1 and 2.
 - **Optimistic CV.** Hyper-parameters were chosen on the folds that report them. The rule also
   rewards a small fold std, so ± <!--m:cv.selected.summary.accuracy.std:pct2-->0.09%<!--/m--> for the
   selected model is on the low side. The

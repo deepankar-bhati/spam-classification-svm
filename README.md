@@ -44,8 +44,8 @@ the <!--m:test.overall.confusion.fp:int-->9<!--/m--> false positives are hard_ha
 legitimate messages, mostly newsletters and commercial mailings, that read like spam. With 48
 test emails, the hard_ham rate is also very uncertain (CI above). Two design choices affect the
 score:
-- **No routing headers.** The benchmark strips them on purpose. Adding just From / Reply-To /
-  Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pts2-->0.35<!--/m--> points.
+- **No headers except the Subject.** The benchmark leaves the rest out on purpose. Adding just
+  From / Reply-To / Content-Type raises CV accuracy by <!--m:cv.header_ablation.inflation.accuracy:pts2-->0.35<!--/m--> points.
 - **Deduplication.** 355 near-duplicates were removed before the split. Lightly reworded copies
   can still remain: <!--m:near_duplicates.n_test_near_copies:int-->65<!--/m--> test emails closely match a training email
   (TF-IDF cosine ≥ 0.95). Accuracy without them is <!--m:near_duplicates.accuracy_without_near_copies:pct2-->98.14%<!--/m-->.
@@ -184,8 +184,8 @@ tests/                       pytest suite
   (mailing-list tags, a news-feed template, reply markers). These features
   carry <!--m:test.coefficient_audit.a_priori_plus_post_hoc.decision_signal_share_mean_per_email:pct1-->10.6%<!--/m-->
   of the decision signal on an average test email. See the coefficient audit in the report.
-- **Headers excluded.** The routing headers are excluded deliberately, so the score reflects
-  message text only.
+- **Headers excluded.** Every header except the Subject is left out deliberately, so the score
+  reflects message text only.
 
 ## Data licence
 

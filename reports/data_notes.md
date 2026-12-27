@@ -38,7 +38,7 @@ therefore turns each into a subject-only token list: no body tokens and no place
 invented. They count toward the "empty/short" share in the EDA and are labelled as
 subject-only in error analysis.
 
-**4. Parser-fix unit tests.** `tests/test_parsing.py` covers four parser fixes:
+**4. Parser-fix unit tests.** `tests/test_parsing.py` covers the two fixes of note 5 and these four:
 - Yahoo-stub rule compares *visible* text, not raw markup length.
 - Unclosed `<head>`/`<style>` recovery.
 - Link-only bodies keep the subject in the dedup key.
